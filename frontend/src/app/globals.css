@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+:root {
+  /* Sky Storybook TV Tokens — synced 1:1 with Figma & AroundTheWorld-AndroidTV.figcraft */
+  --color-bg-sky: #dceeff;
+  --color-bg-cream: #fffbf2;
+  --color-surface-card: #ffffff;
+  --color-surface-soft: #eff7ff;
+  --color-brand-primary: #2563eb;
+  --color-brand-primary-dark: #1d4ed8;
+  --color-accent-sun: #fbbf24;
+  --color-accent-sun-dark: #d97706;
+  --color-accent-coral: #f97316;
+  --color-accent-mint: #10b981;
+  --color-accent-berry: #ec4899;
+  --color-accent-violet: #8b5cf6;
+  --color-accent-teal: #06b6d4;
+  --color-text-primary: #1e293b;
+  --color-text-secondary: #475569;
+  --color-text-inverse: #ffffff;
+  --color-border-flag: #cbd5e1;
+  --color-border-card: #dbeafe;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(180deg, #cbe7ff 0%, #e8f7ff 65%, #fffbf2 100%);
+    color: var(--color-text-primary);
+    font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+}
+
+.font-display {
+  font-family: var(--font-fredoka), system-ui, sans-serif;
+}
+
+/* Android TV High-Visibility D-Pad Focus Ring (GPU-only transform + box-shadow, no backdrop-blur) */
+.tv-focusable {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease-out;
+  will-change: transform;
+  outline: none;
+}
+
+.tv-focusable[data-tv-focused="true"],
+.tv-focusable:focus-visible {
+  transform: scale(1.05);
+  box-shadow: 0 0 0 6px var(--color-accent-sun), 0 14px 32px rgba(251, 191, 36, 0.45);
+  z-index: 20;
+}
+
+@keyframes gentle-wave {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-1.5deg) scale(1.03);
+  }
+  75% {
+    transform: rotate(1.5deg) scale(1.03);
+  }
+}
+
+.animate-flag-wave {
+  animation: gentle-wave 650ms ease-in-out;
+}
+
+@keyframes hint-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.85), 0 0 28px rgba(16, 185, 129, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 12px rgba(16, 185, 129, 0.4), 0 0 42px rgba(16, 185, 129, 0.75);
+  }
+}
+
+.animate-hint-glow {
+  animation: hint-pulse 1.1s ease-in-out infinite;
+}

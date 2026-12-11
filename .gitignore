@@ -1,0 +1,29 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Runtime state, TTS audio cache & local env secrets
+/data/
+backend/data/
+.env
+.env*.local
+
+# Rust backend build & TTS venv
+backend/target/
+backend/.venv-tts/
+
+# Next.js frontend build & generated assets
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/public/flags/
+frontend/*.tsbuildinfo
+frontend/next-env.d.ts
+
+# Android TV Gradle build outputs
+frontend/android-tv/.gradle/
+frontend/android-tv/build/
+frontend/android-tv/app/build/
