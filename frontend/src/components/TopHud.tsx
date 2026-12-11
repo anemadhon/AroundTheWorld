@@ -34,7 +34,7 @@ export function TopHud({
   showBack = false,
   onBack,
   backLabel,
-  showHomeIcon = false,
+  showHomeIcon,
   showProfile = false,
   showParentLock = true,
   centerSlot,
@@ -42,6 +42,8 @@ export function TopHud({
   const router = useRouter();
   const { profile, cycleAudioMode, openProfileModal } = useProfile();
   const [muted, setMuted] = React.useState(false);
+
+  const displayHomeIcon = showHomeIcon ?? showBack;
 
   const mode = profile.audio_mode;
   const langLabel =
@@ -72,27 +74,28 @@ export function TopHud({
 
   return (
     <header className="flex w-full shrink-0 items-center justify-between gap-4">
-      <div className="flex items-center gap-3.5">
-        {showHomeIcon && (
+      <div className="flex items-center gap-3">
+        {showBack && (
+          <TvFocusableButton
+            onClick={handleBack}
+            className="flex shrink-0 items-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-white py-2 pl-2.5 pr-5 text-lg font-extrabold text-slate-800 shadow-sm lg:text-xl"
+          >
+            <BackArrowStoryIcon className="h-8 w-8" />
+            <span>{resolvedBackLabel}</span>
+          </TvFocusableButton>
+        )}
+
+        {displayHomeIcon && (
           <TvFocusableButton
             onClick={() => {
               audioManager.stopSpeech();
               router.push("/tv");
             }}
             aria-label="Home"
-            className="flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm"
+            title="Home"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm lg:h-14 lg:w-14"
           >
-            <HomeStoryIcon className="h-9 w-9" />
-          </TvFocusableButton>
-        )}
-
-        {showBack && (
-          <TvFocusableButton
-            onClick={handleBack}
-            className="flex items-center gap-2.5 rounded-full border-[3px] border-[#DBEAFE] bg-white py-2 pl-2.5 pr-5 text-lg font-extrabold text-slate-800 shadow-sm lg:text-xl"
-          >
-            <BackArrowStoryIcon className="h-8 w-8" />
-            <span>{resolvedBackLabel}</span>
+            <HomeStoryIcon className="h-8 w-8 lg:h-9 lg:w-9" />
           </TvFocusableButton>
         )}
 
