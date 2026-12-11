@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""
+Fast concurrent pre-warmer for AroundTheWorld Neural Kindergarten Teacher TTS disk cache.
+Uses the exact same SHA-256 key formula as backend/src/api/tts.rs so Rust serves
+every country name, quiz prompt, subregion title, and praise in <2ms offline.
+"""
+import asyncio
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+import edge_tts
+
+ROOT = Path(__file__).resolve().parents[2]
+SEED_PATH = ROOT / "backend" / "seed" / "world_flags_195.json"
+STATE_PATH = ROOT / "data" / "runtime_state.json"
+CACHE_DIR = Path(os.environ.get("AUDIO_CACHE_DIR", str(ROOT / "data" / "audio_cache")))
+
+
+def resolve_teacher_voice(lang: str, gender: str, speed: str) -> tuple[str, str, str]:
+    is_en = lang.lower() == "en"
+    is_boy = gender.lower() == "boy"
+    rate = "-7%" if speed.lower() == "slow" else "-2%"
+    if not is_en and not is_boy:
+        return ("id-ID-GadisNeural", rate, "+5Hz")
+    if not is_en and is_boy:
+        return ("id-ID-ArdiNeural", rate, "+7Hz")
+    if is_en and not is_boy:
+        return ("en-US-JennyNeural", rate, "+4Hz")
+    return ("en-US-AndrewNeural", rate, "+5Hz")
+
+
+def cache_key(voice: str, rate: str, pitch: str, text: str) -> str:
+    raw = f"{voice}|{rate}|{pitch}|{text}".encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def collect_jobs(profiles: list[tuple[str, str]], child_names: list[str]) -> list[tuple[str, str, str, str, Path]]:
+    ds = json.loads(SEED_PATH.read_text(encoding="utf-8"))
+    id_texts: set[str] = set()
+    en_texts: set[str] = set()
+
+    # 1. All 195 country names + quiz prompts
+    for f in ds["flags"]:
+        nid = f["name_id"].strip()
+        nen = f["name_en"].strip()
+        id_texts.add(nid)
+        en_texts.add(nen)
+        id_texts.add(f"Yang mana bendera {nid}?")
+        en_texts.add(f"Which flag is {nen}?")
+
+    # 2. All 22 subregion titles
+    for lv in ds["levels"]:
+        id_texts.add(lv["title_id"].strip())
+        en_texts.add(lv["title_en"].strip())
+
+    # 3. Universal game praises, match cheers & greetings
+    for p in [
+        "Yeay, benar! Hebat sekali!",
+        "Pintar banget!",
+        "Hore, betul! Keren!",
+        "Yeay, cocok!",
+        "Hebat, pasangannya sama!",
+        "Pintar, cocok sekali!",
+        "Hore! Hebat sekali!",
+        "Ayo keliling dunia!",
+    ]:
+        id_texts.add(p)
+
+    for p in [
+        "Yay, correct! Awesome job!",
+        "You're so smart!",
+        "Hooray! Great job!",
+        "Yay, it's a match!",
+        "Awesome match!",
+        "Great job, they match!",
+        "Hooray! Awesome job!",
+        "Let's explore the world!",
+    ]:
+        en_texts.add(p)
+
+    for name in child_names:
+        clean = name.strip()
+        if not clean:
+            continue
+        id_texts.add(f"Ayo keliling dunia, {clean}!")
+        en_texts.add(f"Let's explore the world, {clean}!")
+        id_texts.add(f"Hore! Hebat sekali, {clean}!")
+        en_texts.add(f"Hooray! Awesome job, {clean}!")
+
+    jobs: list[tuple[str, str, str, str, Path]] = []
+    seen_keys: set[str] = set()
+    for gender, speed in profiles:
+        for lang, pool in [("id", id_texts), ("en", en_texts)]:
+            voice, rate, pitch = resolve_teacher_voice(lang, gender, speed)
+            for text in sorted(pool):
+                key = cache_key(voice, rate, pitch, text)
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
+                out_path = CACHE_DIR / f"{key}.mp3"
+                if out_path.exists() and out_path.stat().st_size > 256:
+                    continue
+                jobs.append((voice, rate, pitch, text, out_path))
+    return jobs
+
+
+async def synth_one(sem: asyncio.Semaphore, job: tuple[str, str, str, str, Path], stats: dict) -> None:
+    voice, rate, pitch, text, out_path = job
+    tmp_path = out_path.with_suffix(".prewarm.tmp.mp3")
+    async with sem:
+        for attempt in range(3):
+            try:
+                comm = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
+                await comm.save(str(tmp_path))
+                if tmp_path.exists() and tmp_path.stat().st_size > 256:
+                    tmp_path.replace(out_path)
+                    stats["done"] += 1
+                    return
+            except Exception:
+                if tmp_path.exists():
+                    tmp_path.unlink(missing_ok=True)
+                await asyncio.sleep(0.5 * (attempt + 1))
+        stats["failed"] += 1
+
+
+async def main() -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Discover active child voice profiles from runtime_state.json + always warm boy/normal & girl/slow
+    profiles_set: set[tuple[str, str]] = {("boy", "normal"), ("girl", "slow")}
+    child_names: list[str] = []
+    if STATE_PATH.exists():
+        try:
+            st = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+            for c in st.get("children", {}).values():
+                if c.get("profile_completed") and c.get("nickname"):
+                    child_names.append(c["nickname"])
+                    g = "boy" if c.get("gender") == "boy" else "girl"
+                    sp = "slow" if int(c.get("age_years", 4)) <= 4 else "normal"
+                    profiles_set.add((g, sp))
+        except Exception:
+            pass
+
+    profiles = sorted(profiles_set)
+    jobs = collect_jobs(profiles, child_names)
+    print(f"Pre-warming {len(jobs)} missing audio clips for profiles={profiles} into {CACHE_DIR}", flush=True)
+    if not jobs:
+        print("All clips already cached!", flush=True)
+        return
+
+    sem = asyncio.Semaphore(10)
+    stats = {"done": 0, "failed": 0}
+    total = len(jobs)
+
+    async def tracked(job):
+        await synth_one(sem, job, stats)
+        completed = stats["done"] + stats["failed"]
+        if completed % 100 == 0 or completed == total:
+            print(f"Progress: {completed}/{total} (ok={stats['done']}, failed={stats['failed']})", flush=True)
+
+    await asyncio.gather(*(tracked(j) for j in jobs))
+    print(f"Finished pre-warm: ok={stats['done']}, failed={stats['failed']}", flush=True)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

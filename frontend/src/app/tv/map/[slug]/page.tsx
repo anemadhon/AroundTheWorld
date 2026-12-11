@@ -169,6 +169,10 @@ export default function Continent3DMapPage() {
     const meta = subregionMeta.find((m) => m.sub.id === subId);
     if (meta) {
       audioManager.speakBilingual(meta.sub.title, profile.audio_mode, profile.ui_locale);
+      // Silently pre-warm country names inside this subregion so pin clicks play with 0ms delay
+      for (const f of meta.flags) {
+        audioManager.prefetchBilingual(f.name, profile.audio_mode, profile.ui_locale);
+      }
     }
   };
 
@@ -177,6 +181,7 @@ export default function Continent3DMapPage() {
     setActiveFlag(flag);
     audioManager.speakBilingual(flag.name, profile.audio_mode, profile.ui_locale);
     audioManager.prefetchFlagStory(flag, profile.audio_mode);
+    audioManager.prefetchBilingual(flag.fun_fact, profile.audio_mode, profile.ui_locale);
 
     setExploredSet((prev) => {
       if (prev.has(flag.iso2)) return prev;

@@ -6,9 +6,12 @@ use axum::{
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
 use tokio::fs;
 use tokio::process::Command;
+use tokio::sync::{Mutex, broadcast};
 
 #[derive(Debug, Deserialize)]
 pub struct TtsQuery {
@@ -16,6 +19,13 @@ pub struct TtsQuery {
     pub lang: Option<String>,
     pub gender: Option<String>,
     pub speed: Option<String>,
+}
+
+type InFlightMap = Arc<Mutex<HashMap<String, broadcast::Sender<Result<(), String>>>>>;
+
+fn in_flight_map() -> &'static InFlightMap {
+    static MAP: OnceLock<InFlightMap> = OnceLock::new();
+    MAP.get_or_init(|| Arc::new(Mutex::new(HashMap::new())))
 }
 
 /// Maps (lang, child_gender, speed) to warm, cheerful 20-30yo kindergarten teacher Neural voices.
@@ -54,7 +64,7 @@ fn find_edge_tts_binary() -> PathBuf {
 }
 
 pub async fn synthesize_speech(Query(q): Query<TtsQuery>) -> impl IntoResponse {
-    let text = q.text.trim();
+    let text = q.text.trim().to_string();
     if text.is_empty() || text.len() > 500 {
         return (StatusCode::BAD_REQUEST, "Text must be 1..500 chars").into_response();
     }
@@ -75,45 +85,95 @@ pub async fn synthesize_speech(Query(q): Query<TtsQuery>) -> impl IntoResponse {
     let _ = fs::create_dir_all(&cache_dir).await;
     let mp3_path = cache_dir.join(format!("{key}.mp3"));
 
-    // Cache hit: serve immediately from disk!
+    // Fast path: cache hit served directly from local disk (<2ms)
     if let Ok(bytes) = fs::read(&mp3_path).await {
         if !bytes.is_empty() {
             return mp3_response(bytes);
         }
     }
 
-    let tmp_path = cache_dir.join(format!("{key}.tmp.{}.mp3", uuid::Uuid::now_v7().simple()));
-    let bin = find_edge_tts_binary();
+    // Deduplicate concurrent synthesis for the exact same cache key AND detach synthesis into
+    // `tokio::spawn` so client navigation/abort NEVER loses a half-finished download!
+    let mut rx = {
+        let map = in_flight_map();
+        let mut guard = map.lock().await;
+        if let Some(existing_tx) = guard.get(&key) {
+            existing_tx.subscribe()
+        } else {
+            let (tx, rx) = broadcast::channel(1);
+            guard.insert(key.clone(), tx.clone());
 
-    let status = Command::new(&bin)
-        .arg("--voice")
-        .arg(voice)
-        .arg(format!("--rate={rate}"))
-        .arg(format!("--pitch={pitch}"))
-        .arg("--text")
-        .arg(text)
-        .arg("--write-media")
-        .arg(&tmp_path)
-        .status()
-        .await;
+            let key_clone = key.clone();
+            let cache_dir_clone = cache_dir.clone();
+            let mp3_path_clone = mp3_path.clone();
+            let map_clone = Arc::clone(map);
 
-    match status {
-        Ok(s) if s.success() => {
-            let _ = fs::rename(&tmp_path, &mp3_path).await;
-            match fs::read(&mp3_path).await {
-                Ok(bytes) if !bytes.is_empty() => mp3_response(bytes),
-                _ => (StatusCode::INTERNAL_SERVER_ERROR, "Empty TTS output").into_response(),
+            tokio::spawn(async move {
+                let tmp_path = cache_dir_clone.join(format!(
+                    "{key_clone}.tmp.{}.mp3",
+                    uuid::Uuid::now_v7().simple()
+                ));
+                let bin = find_edge_tts_binary();
+
+                let result = match Command::new(&bin)
+                    .arg("--voice")
+                    .arg(voice)
+                    .arg(format!("--rate={rate}"))
+                    .arg(format!("--pitch={pitch}"))
+                    .arg("--text")
+                    .arg(&text)
+                    .arg("--write-media")
+                    .arg(&tmp_path)
+                    .status()
+                    .await
+                {
+                    Ok(s) if s.success() => match fs::metadata(&tmp_path).await {
+                        Ok(meta) if meta.len() > 0 => {
+                            let _ = fs::rename(&tmp_path, &mp3_path_clone).await;
+                            Ok(())
+                        }
+                        _ => {
+                            let _ = fs::remove_file(&tmp_path).await;
+                            Err("Empty TTS output".to_string())
+                        }
+                    },
+                    Ok(s) => {
+                        let _ = fs::remove_file(&tmp_path).await;
+                        tracing::warn!(code = ?s.code(), voice, "edge-tts exited with non-zero status");
+                        Err("TTS synthesis failed".to_string())
+                    }
+                    Err(err) => {
+                        let _ = fs::remove_file(&tmp_path).await;
+                        tracing::warn!(?err, bin = ?bin, "failed to launch edge-tts");
+                        Err("TTS binary unavailable".to_string())
+                    }
+                };
+
+                {
+                    let mut g = map_clone.lock().await;
+                    g.remove(&key_clone);
+                }
+                let _ = tx.send(result);
+            });
+
+            rx
+        }
+    };
+
+    match rx.recv().await {
+        Ok(Ok(())) => match fs::read(&mp3_path).await {
+            Ok(bytes) if !bytes.is_empty() => mp3_response(bytes),
+            _ => (StatusCode::INTERNAL_SERVER_ERROR, "Empty TTS output").into_response(),
+        },
+        Ok(Err(msg)) => (StatusCode::BAD_GATEWAY, msg).into_response(),
+        Err(_) => {
+            // Re-check disk in case sender finished just before subscribe
+            if let Ok(bytes) = fs::read(&mp3_path).await {
+                if !bytes.is_empty() {
+                    return mp3_response(bytes);
+                }
             }
-        }
-        Ok(s) => {
-            let _ = fs::remove_file(&tmp_path).await;
-            tracing::warn!(code = ?s.code(), voice, "edge-tts exited with non-zero status");
-            (StatusCode::BAD_GATEWAY, "TTS synthesis failed").into_response()
-        }
-        Err(err) => {
-            let _ = fs::remove_file(&tmp_path).await;
-            tracing::warn!(?err, bin = ?bin, "failed to launch edge-tts");
-            (StatusCode::SERVICE_UNAVAILABLE, "TTS binary unavailable").into_response()
+            (StatusCode::BAD_GATEWAY, "TTS synthesis interrupted").into_response()
         }
     }
 }
