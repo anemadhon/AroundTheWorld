@@ -39,6 +39,8 @@ export default function ContinentMemoryMatchPage() {
   const [exploredCount, setExploredCount] = useState(0);
   const [openIndices, setOpenIndices] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
+  const [shuffling, setShuffling] = useState(false);
+  const [shuffleKey, setShuffleKey] = useState(0);
   const [won, setWon] = useState(false);
   const [earnedStar, setEarnedStar] = useState(0);
 
@@ -55,9 +57,9 @@ export default function ContinentMemoryMatchPage() {
     onBack: handleBack,
   });
 
-  const setupBoard = React.useCallback(async () => {
+  const setupBoard = React.useCallback(async (silent = false) => {
     if (!params.slug) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const list = await api.getFlagsByContinent(params.slug);
       // Only use flags that the child has already explored (mastery_level >= 1)
@@ -90,9 +92,30 @@ export default function ContinentMemoryMatchPage() {
       setWon(false);
       setEarnedStar(0);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [params.slug, profile.age_group, profile.id]);
+
+  const handleShuffle = () => {
+    if (shuffling) return;
+    audioManager.stopSpeech();
+    audioManager.playSfx("pop");
+    setShuffling(true);
+    setBusy(true);
+    setShuffleKey((k) => k + 1);
+    setOpenIndices([]);
+    // Immediately turn face-down while cards begin their 3D flip
+    setCards((prev) => prev.map((c) => ({ ...c, flipped: false, matched: false })));
+
+    window.setTimeout(() => {
+      setupBoard(true).catch(() => {});
+    }, 220);
+
+    window.setTimeout(() => {
+      setShuffling(false);
+      setBusy(false);
+    }, 680);
+  };
 
   useEffect(() => {
     setupBoard().catch(() => {});
@@ -246,7 +269,7 @@ export default function ContinentMemoryMatchPage() {
           <div className="flex gap-5">
             <TvFocusableButton
               defaultFocus
-              onClick={setupBoard}
+              onClick={() => setupBoard()}
               className="font-display flex items-center gap-3 rounded-full bg-orange-500 px-10 py-4 text-2xl font-bold text-white shadow-lg"
             >
               <ReplayStoryIcon className="h-9 w-9" />
@@ -262,37 +285,59 @@ export default function ContinentMemoryMatchPage() {
           </div>
         </div>
       ) : (
-        <div className="flex flex-1 items-center justify-center">
-          <div className={`grid w-full gap-6 ${colsClass}`}>
-            {cards.map((card, idx) => (
-              <TvFocusableButton
-                key={card.uid}
-                defaultFocus={idx === 0}
-                onClick={() => flipCard(idx)}
-                className={`flex h-52 flex-col items-center justify-center rounded-3xl border-4 p-4 shadow-md lg:h-64 ${
-                  card.matched
-                    ? "border-emerald-500 bg-emerald-50"
-                    : card.flipped
-                      ? "border-blue-500 bg-white"
-                      : "border-[#DBEAFE] bg-gradient-to-br from-blue-500 to-sky-400 text-white"
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <div className="flex w-full max-w-6xl items-end justify-center gap-6">
+            <div className={`grid flex-1 gap-5 ${colsClass}`}>
+              {cards.map((card, idx) => (
+                <TvFocusableButton
+                  key={`${shuffleKey}-${idx}`}
+                  defaultFocus={idx === 0}
+                  onClick={() => flipCard(idx)}
+                  style={
+                    shuffling
+                      ? { animationDelay: `${idx * 45}ms` }
+                      : undefined
+                  }
+                  className={`flex h-52 flex-col items-center justify-center rounded-3xl border-4 p-4 shadow-md lg:h-64 ${
+                    shuffling ? "animate-card-shuffle" : ""
+                  } ${
+                    card.matched
+                      ? "border-emerald-500 bg-emerald-50"
+                      : card.flipped
+                        ? "border-blue-500 bg-white"
+                        : "border-[#DBEAFE] bg-gradient-to-br from-blue-500 to-sky-400 text-white"
+                  }`}
+                >
+                  {card.flipped || card.matched ? (
+                    <>
+                      <FlagDisplay
+                        iso2={card.flag.iso2}
+                        alt={primaryLang(mode, card.flag.name.id, card.flag.name.en)}
+                        className="h-32 w-48 lg:h-40 lg:w-60"
+                      />
+                      <span className="font-display mt-2 text-2xl font-bold text-slate-800">
+                        {bi(mode, card.flag.name.id, card.flag.name.en)}
+                      </span>
+                    </>
+                  ) : (
+                    <GlobeStoryIcon className="h-24 w-24" />
+                  )}
+                </TvFocusableButton>
+              ))}
+            </div>
+
+            <TvFocusableButton
+              onClick={handleShuffle}
+              aria-label={bi(mode, "Acak Kartu", "Shuffle")}
+              title={bi(mode, "Acak Kartu", "Shuffle")}
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white shadow-lg lg:h-20 lg:w-20"
+            >
+              <ReplayStoryIcon
+                className={`h-10 w-10 lg:h-12 lg:w-12 ${
+                  shuffling ? "animate-icon-spin-once" : ""
                 }`}
-              >
-                {card.flipped || card.matched ? (
-                  <>
-                    <FlagDisplay
-                      iso2={card.flag.iso2}
-                      alt={primaryLang(mode, card.flag.name.id, card.flag.name.en)}
-                      className="h-32 w-48 lg:h-40 lg:w-60"
-                    />
-                    <span className="font-display mt-2 text-2xl font-bold text-slate-800">
-                      {bi(mode, card.flag.name.id, card.flag.name.en)}
-                    </span>
-                  </>
-                ) : (
-                  <GlobeStoryIcon className="h-24 w-24" />
-                )}
-              </TvFocusableButton>
-            ))}
+              />
+            </TvFocusableButton>
           </div>
         </div>
       )}

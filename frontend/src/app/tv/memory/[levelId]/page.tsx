@@ -35,6 +35,8 @@ export default function MemoryMatchPage() {
   const [cards, setCards] = useState<MemoryCard[]>([]);
   const [openIndices, setOpenIndices] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
+  const [shuffling, setShuffling] = useState(false);
+  const [shuffleKey, setShuffleKey] = useState(0);
   const [won, setWon] = useState(false);
 
   const continentSlug = params.levelId?.split("-lv-")[0] || "";
@@ -71,6 +73,26 @@ export default function MemoryMatchPage() {
     setBusy(false);
     setWon(false);
   }, [params.levelId, profile.age_group]);
+
+  const handleShuffle = () => {
+    if (shuffling) return;
+    audioManager.stopSpeech();
+    audioManager.playSfx("pop");
+    setShuffling(true);
+    setBusy(true);
+    setShuffleKey((k) => k + 1);
+    setOpenIndices([]);
+    setCards((prev) => prev.map((c) => ({ ...c, flipped: false, matched: false })));
+
+    window.setTimeout(() => {
+      setupBoard().catch(() => {});
+    }, 220);
+
+    window.setTimeout(() => {
+      setShuffling(false);
+      setBusy(false);
+    }, 680);
+  };
 
   useEffect(() => {
     setupBoard().catch(() => {});
@@ -184,37 +206,59 @@ export default function MemoryMatchPage() {
           </div>
         </div>
       ) : (
-        <div className="flex flex-1 items-center justify-center">
-          <div className={`grid w-full gap-6 ${colsClass}`}>
-            {cards.map((card, idx) => (
-              <TvFocusableButton
-                key={card.uid}
-                defaultFocus={idx === 0}
-                onClick={() => flipCard(idx)}
-                className={`flex h-52 flex-col items-center justify-center rounded-3xl border-4 p-4 shadow-md lg:h-64 ${
-                  card.matched
-                    ? "border-emerald-500 bg-emerald-50"
-                    : card.flipped
-                      ? "border-blue-500 bg-white"
-                      : "border-[#DBEAFE] bg-gradient-to-br from-blue-500 to-sky-400 text-white"
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <div className="flex w-full max-w-6xl items-end justify-center gap-6">
+            <div className={`grid flex-1 gap-5 ${colsClass}`}>
+              {cards.map((card, idx) => (
+                <TvFocusableButton
+                  key={`${shuffleKey}-${idx}`}
+                  defaultFocus={idx === 0}
+                  onClick={() => flipCard(idx)}
+                  style={
+                    shuffling
+                      ? { animationDelay: `${idx * 45}ms` }
+                      : undefined
+                  }
+                  className={`flex h-52 flex-col items-center justify-center rounded-3xl border-4 p-4 shadow-md lg:h-64 ${
+                    shuffling ? "animate-card-shuffle" : ""
+                  } ${
+                    card.matched
+                      ? "border-emerald-500 bg-emerald-50"
+                      : card.flipped
+                        ? "border-blue-500 bg-white"
+                        : "border-[#DBEAFE] bg-gradient-to-br from-blue-500 to-sky-400 text-white"
+                  }`}
+                >
+                  {card.flipped || card.matched ? (
+                    <>
+                      <FlagDisplay
+                        iso2={card.flag.iso2}
+                        alt={primaryLang(mode, card.flag.name.id, card.flag.name.en)}
+                        className="h-32 w-48 lg:h-40 lg:w-60"
+                      />
+                      <span className="font-display mt-2 text-2xl font-bold text-slate-800">
+                        {bi(mode, card.flag.name.id, card.flag.name.en)}
+                      </span>
+                    </>
+                  ) : (
+                    <GlobeStoryIcon className="h-24 w-24" />
+                  )}
+                </TvFocusableButton>
+              ))}
+            </div>
+
+            <TvFocusableButton
+              onClick={handleShuffle}
+              aria-label={bi(mode, "Acak Kartu", "Shuffle")}
+              title={bi(mode, "Acak Kartu", "Shuffle")}
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white shadow-lg lg:h-20 lg:w-20"
+            >
+              <ReplayStoryIcon
+                className={`h-10 w-10 lg:h-12 lg:w-12 ${
+                  shuffling ? "animate-icon-spin-once" : ""
                 }`}
-              >
-                {card.flipped || card.matched ? (
-                  <>
-                    <FlagDisplay
-                      iso2={card.flag.iso2}
-                      alt={primaryLang(mode, card.flag.name.id, card.flag.name.en)}
-                      className="h-32 w-48 lg:h-40 lg:w-60"
-                    />
-                    <span className="font-display mt-2 text-2xl font-bold text-slate-800">
-                      {bi(mode, card.flag.name.id, card.flag.name.en)}
-                    </span>
-                  </>
-                ) : (
-                  <GlobeStoryIcon className="h-24 w-24" />
-                )}
-              </TvFocusableButton>
-            ))}
+              />
+            </TvFocusableButton>
           </div>
         </div>
       )}

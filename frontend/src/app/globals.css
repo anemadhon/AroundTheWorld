@@ -116,3 +116,32 @@
   transform-origin: center bottom;
   animation: pin-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+@keyframes card-shuffle-flip {
+  0% {
+    transform: perspective(750px) rotateY(0deg) scale(1);
+  }
+  48% {
+    transform: perspective(750px) rotateY(180deg) scale(0.92);
+  }
+  100% {
+    transform: perspective(750px) rotateY(360deg) scale(1);
+  }
+}
+
+.animate-card-shuffle {
+  animation: card-shuffle-flip 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes icon-spin-once {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.animate-icon-spin-once {
+  animation: icon-spin-once 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
