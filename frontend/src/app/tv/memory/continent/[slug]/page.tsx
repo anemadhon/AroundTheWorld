@@ -211,7 +211,7 @@ export default function ContinentMemoryMatchPage() {
             <div className="mt-2 flex items-center gap-4">
               <TvFocusableButton
                 defaultFocus
-                onClick={() => router.push(`/tv/explore/continent/${params.slug}`)}
+                onClick={() => router.push(`/tv/map/${params.slug}`)}
                 className="font-display flex items-center gap-3 rounded-full bg-blue-600 px-9 py-4 text-2xl font-bold text-white shadow-lg"
               >
                 <CompassStoryIcon className="h-9 w-9" />

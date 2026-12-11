@@ -280,9 +280,7 @@ export function QuizEngine({
                 defaultFocus
                 onClick={() =>
                   router.push(
-                    continentSlug
-                      ? `/tv/explore/continent/${continentSlug}`
-                      : "/tv/world"
+                    continentSlug ? `/tv/map/${continentSlug}` : "/tv/world"
                   )
                 }
                 className="font-display flex items-center gap-3 rounded-full bg-blue-600 px-9 py-4 text-2xl font-bold text-white shadow-lg"

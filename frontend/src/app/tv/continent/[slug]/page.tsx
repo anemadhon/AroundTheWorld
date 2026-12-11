@@ -9,7 +9,6 @@ import {
   CompassStoryIcon,
   ContinentStoryIcon,
   MemoryCardsStoryIcon,
-  PinStoryIcon,
   QuizTargetStoryIcon,
   StarStoryIcon,
 } from "@/components/StoryIcons";
@@ -17,7 +16,7 @@ import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
 import { api } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
 import { bi, primaryLang } from "@/lib/i18n";
-import type { ContinentSummary, LevelSummary } from "@/types/api";
+import type { ContinentSummary } from "@/types/api";
 
 const CONTINENT_NAMES: Record<string, { id: string; en: string }> = {
   asia: { id: "Asia", en: "Asia" },
@@ -35,7 +34,6 @@ export default function ContinentModeHubPage() {
   const mode = profile.audio_mode;
 
   const [continent, setContinent] = useState<ContinentSummary | null>(null);
-  const [subregions, setSubregions] = useState<LevelSummary[]>([]);
 
   const handleBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -57,10 +55,6 @@ export default function ContinentModeHubPage() {
         const found = list.find((c) => c.slug === params.slug) || null;
         setContinent(found);
       })
-      .catch(() => {});
-    api
-      .getContinentLevels(params.slug)
-      .then(setSubregions)
       .catch(() => {});
   }, [params.slug, profile.id]);
 
@@ -103,19 +97,6 @@ export default function ContinentModeHubPage() {
                 {primaryLang(mode, "Bendera Dikuasai", "Flags Mastered")}
               </span>
             </span>
-            {subregions.length > 0 && (
-              <TvFocusableButton
-                onClick={() => router.push(`/tv/map/${params.slug}`)}
-                className="flex items-center gap-2 rounded-full border-[3px] border-blue-500 bg-[#EFF7FF] px-5 py-1.5 text-lg font-extrabold text-blue-700 shadow-sm"
-              >
-                <PinStoryIcon className="h-6 w-6 shrink-0" />
-                <span>
-                  {subregions.length}{" "}
-                  {primaryLang(mode, "Sub-Wilayah", "Subregions")} •{" "}
-                  {primaryLang(mode, "Peta 3D →", "3D Map →")}
-                </span>
-              </TvFocusableButton>
-            )}
           </div>
 
           <h2 className="font-display text-4xl font-bold text-slate-800 lg:text-5xl">
@@ -141,7 +122,7 @@ export default function ContinentModeHubPage() {
         <div className="grid w-full max-w-6xl grid-cols-3 gap-7">
           <TvFocusableButton
             defaultFocus
-            onClick={() => router.push(`/tv/explore/continent/${params.slug}`)}
+            onClick={() => router.push(`/tv/map/${params.slug}`)}
             className="flex flex-col items-center gap-3 rounded-[36px] bg-blue-600 p-8 text-center text-white shadow-lg"
           >
             <CompassStoryIcon className="h-20 w-20" />
@@ -149,7 +130,7 @@ export default function ContinentModeHubPage() {
               {primaryLang(mode, "Jelajah", "Explore")}
             </div>
             <div className="text-lg font-bold text-blue-100 lg:text-xl">
-              {bi(mode, "Belajar per Sub-Wilayah", "Learn by Subregion")}
+              {bi(mode, "Peta 3D per Sub-Wilayah", "3D Map by Subregion")}
             </div>
           </TvFocusableButton>
 
