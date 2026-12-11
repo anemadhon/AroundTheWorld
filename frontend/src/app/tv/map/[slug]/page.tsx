@@ -111,13 +111,11 @@ export default function Continent3DMapPage() {
   const selectedMeta = subregionMeta.find((m) => m.sub.id === selectedSubId) || null;
 
   const activePins = useMemo(() => {
-    if (!selectedMeta) return [];
-    return computeSubregionPins(
-      selectedMeta.flags,
-      selectedMeta.style,
-      mapConfig
-    );
-  }, [selectedMeta, mapConfig]);
+    if (!selectedSubId) return [];
+    const style = subStyleMap.get(selectedSubId) || mapConfig.subregions[0];
+    const flags = allFlags.filter((f) => f.level_id === selectedSubId);
+    return computeSubregionPins(flags, style, mapConfig);
+  }, [selectedSubId, subStyleMap, allFlags, mapConfig]);
 
   const selectSubregion = (subId: string) => {
     audioManager.playSfx("pop");
@@ -256,13 +254,12 @@ export default function Continent3DMapPage() {
                 transform: selectedSubId
                   ? "perspective(1400px) rotateX(4deg)"
                   : "perspective(1200px) rotateX(11deg)",
-                transformStyle: "preserve-3d",
               }}
             >
               {/* 3D Extruded Continent & Colored Subregion Borders SVG */}
               <svg
                 viewBox="0 0 1000 560"
-                className="h-full w-full overflow-visible"
+                className="relative z-10 h-full w-full overflow-visible"
                 role="img"
                 aria-label={bi(mode, `Peta 3D ${cName.id}`, `${cName.en} 3D Map`)}
               >
@@ -315,14 +312,16 @@ export default function Continent3DMapPage() {
                   return (
                     <g
                       key={sub.id}
-                      onClick={() => selectSubregion(sub.id)}
+                      onClick={() => {
+                        if (!isSelected) selectSubregion(sub.id);
+                      }}
                       onMouseEnter={() => setHoveredSubId(sub.id)}
                       onMouseLeave={() => setHoveredSubId(null)}
                       style={{
                         transform: `translateY(${liftY}px)`,
                         opacity: isDimmed ? 0.34 : 1,
                         transition: "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease",
-                        cursor: "pointer",
+                        cursor: isSelected ? "default" : "pointer",
                       }}
                     >
                       {/* 1. Deep Ocean Drop Shadow */}
@@ -380,7 +379,7 @@ export default function Continent3DMapPage() {
               </svg>
 
               {/* Interactive Overlay Layer: Subregion Badges (Overview) OR Country Flag Pins (When Subregion Clicked) */}
-              <div className="pointer-events-none absolute inset-0">
+              <div className="pointer-events-none absolute inset-0 z-20">
                 {!selectedSubId
                   ? subregionMeta.map(({ sub, style, flags, done }) => {
                       const leftPct = (style.labelPos.x / 1000) * 100;
@@ -439,7 +438,10 @@ export default function Continent3DMapPage() {
                         >
                           <TvFocusableButton
                             defaultFocus={idx === 0}
-                            onClick={() => handlePinClick(flag)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handlePinClick(flag);
+                            }}
                             onFocus={() => setActiveFlag(flag)}
                             aria-label={bi(mode, flag.name.id, flag.name.en)}
                             className="group relative flex flex-col items-center"
@@ -490,9 +492,10 @@ export default function Continent3DMapPage() {
             </div>
           </div>
 
-          {/* Bottom Country Info Dock (shown when a subregion & country pin are active) */}
+          {/* Bottom Country Info Dock (updates dynamically for the clicked/focused country pin) */}
           {selectedMeta && activeFlag && (
             <div
+              key={activeFlag.iso2}
               style={{ borderColor: selectedMeta.style.border }}
               className="flex w-full max-w-6xl shrink-0 items-center justify-between gap-4 rounded-3xl border-[3px] bg-white px-5 py-2.5 shadow-lg"
             >
@@ -511,8 +514,14 @@ export default function Continent3DMapPage() {
                       {bi(mode, "Ibu Kota", "Capital")}:{" "}
                       {bi(mode, activeFlag.capital.id, activeFlag.capital.en)}
                     </span>
+                    {exploredSet.has(activeFlag.iso2) && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700">
+                        <CheckBadgeStoryIcon className="h-4 w-4" />
+                        <span>{primaryLang(mode, "Dijelajahi", "Explored")}</span>
+                      </span>
+                    )}
                   </div>
-                  <p className="truncate text-sm font-bold text-slate-600 lg:text-base">
+                  <p className="line-clamp-2 text-sm font-bold text-slate-600 lg:text-base">
                     {primaryLang(
                       mode,
                       activeFlag.mnemonic.id,
