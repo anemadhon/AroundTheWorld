@@ -9,6 +9,7 @@ import {
   CompassStoryIcon,
   ContinentStoryIcon,
   MemoryCardsStoryIcon,
+  PinStoryIcon,
   QuizTargetStoryIcon,
   StarStoryIcon,
 } from "@/components/StoryIcons";
@@ -103,9 +104,17 @@ export default function ContinentModeHubPage() {
               </span>
             </span>
             {subregions.length > 0 && (
-              <span className="rounded-full bg-[#EFF7FF] px-5 py-1.5 text-lg font-extrabold text-blue-700">
-                {subregions.length} {primaryLang(mode, "Sub-Wilayah", "Subregions")}
-              </span>
+              <TvFocusableButton
+                onClick={() => router.push(`/tv/map/${params.slug}`)}
+                className="flex items-center gap-2 rounded-full border-[3px] border-blue-500 bg-[#EFF7FF] px-5 py-1.5 text-lg font-extrabold text-blue-700 shadow-sm"
+              >
+                <PinStoryIcon className="h-6 w-6 shrink-0" />
+                <span>
+                  {subregions.length}{" "}
+                  {primaryLang(mode, "Sub-Wilayah", "Subregions")} •{" "}
+                  {primaryLang(mode, "Peta 3D →", "3D Map →")}
+                </span>
+              </TvFocusableButton>
             )}
           </div>
 

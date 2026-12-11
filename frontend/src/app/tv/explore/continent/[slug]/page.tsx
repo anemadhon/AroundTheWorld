@@ -253,37 +253,37 @@ export default function ExploreContinentBySubregionPage() {
         </div>
       ) : (
         <>
-          {/* 2-Column TV Cinema Stage */}
-          <div className="flex flex-1 items-center justify-center gap-8 lg:gap-12">
+          {/* 2-Column TV Cinema Stage (min-h-0 guarantees bottom buttons never clip on Android TV) */}
+          <div className="flex min-h-0 flex-1 items-center justify-center gap-6 lg:gap-10">
             {/* Left: Arrows + Giant Flag Frame */}
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-3">
               <div className="flex items-center gap-4">
                 <TvFocusableButton
                   onClick={goPrev}
                   aria-label="Previous flag"
-                  className="flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm lg:h-16 lg:w-16"
                 >
-                  <BackArrowStoryIcon className="h-11 w-11" />
+                  <BackArrowStoryIcon className="h-10 w-10 lg:h-11 lg:w-11" />
                 </TvFocusableButton>
 
                 <TvFocusableButton
                   onClick={() => pronounceFlag(current)}
-                  className="rounded-[36px] border-4 border-[#DBEAFE] bg-white p-5 shadow-xl"
+                  className="rounded-[30px] border-4 border-[#DBEAFE] bg-white p-4 shadow-xl lg:rounded-[36px] lg:p-5"
                 >
                   <FlagDisplay
                     iso2={current.iso2}
                     alt={bi(mode, current.name.id, current.name.en)}
                     waving={waving}
-                    className="h-[240px] w-[360px] lg:h-[310px] lg:w-[465px]"
+                    className="h-[34vh] max-h-[290px] aspect-[4/3]"
                   />
                 </TvFocusableButton>
 
                 <TvFocusableButton
                   onClick={goNext}
                   aria-label="Next flag"
-                  className="flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm lg:h-16 lg:w-16"
                 >
-                  <NextArrowStoryIcon className="h-11 w-11" />
+                  <NextArrowStoryIcon className="h-10 w-10 lg:h-11 lg:w-11" />
                 </TvFocusableButton>
               </div>
 
@@ -377,7 +377,7 @@ export default function ExploreContinentBySubregionPage() {
           </div>
 
           {/* Bottom 3 Action Buttons (Subregion Quiz marked Coming Soon for next phase) */}
-          <div className="flex shrink-0 items-center justify-center gap-5">
+          <div className="flex shrink-0 flex-wrap items-center justify-center gap-4 pb-1">
             <TvFocusableButton
               defaultFocus
               onClick={() => pronounceFlag(current)}

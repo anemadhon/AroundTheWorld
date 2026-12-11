@@ -13,7 +13,7 @@ interface TvSafeFrameProps {
  */
 export function TvSafeFrame({ children, className = "" }: TvSafeFrameProps) {
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-gradient-to-b from-[#CBE7FF] via-[#E8F7FF] to-[#FFFBF2]">
+    <div className="relative h-[100dvh] w-screen overflow-hidden bg-gradient-to-b from-[#CBE7FF] via-[#E8F7FF] to-[#FFFBF2]">
       {/* Subtle Sky Storybook Sun & Clouds */}
       <svg
         aria-hidden="true"
@@ -30,9 +30,9 @@ export function TvSafeFrame({ children, className = "" }: TvSafeFrameProps) {
         <ellipse cx="380" cy="1010" rx="300" ry="85" fill="#FFFFFF" fillOpacity="0.55" />
       </svg>
 
-      {/* Mandatory 5% Overscan Safe Container */}
+      {/* Overscan-safe TV container with graceful scroll fallback if a TV browser toolbar steals height */}
       <main
-        className={`relative z-10 flex h-full w-full flex-col gap-5 px-[4.5vw] py-[4vh] ${className}`}
+        className={`relative z-10 flex h-full w-full flex-col gap-[2vh] overflow-y-auto px-[4vw] py-[3vh] ${className}`}
       >
         {children}
       </main>

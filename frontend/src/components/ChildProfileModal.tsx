@@ -102,7 +102,7 @@ export function ChildProfileModal({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-6"
     >
-      <div className="w-full max-w-3xl rounded-[36px] border-4 border-[#DBEAFE] bg-[#FFFBF2] p-7 shadow-2xl lg:p-9">
+      <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-[36px] border-4 border-[#DBEAFE] bg-[#FFFBF2] p-7 shadow-2xl lg:p-9">
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div>

@@ -130,7 +130,7 @@ export default function ExploreLevelPage() {
                     iso2={current.iso2}
                     alt={primaryLang(mode, current.name.id, current.name.en)}
                     waving={waving}
-                    className="h-[260px] w-[390px] lg:h-[340px] lg:w-[510px]"
+                    className="h-[34vh] max-h-[300px] aspect-[4/3]"
                   />
                 </TvFocusableButton>
 
