@@ -85,8 +85,7 @@ export default function Continent3DMapPage() {
           setActiveFlag(matchedFlag);
         } else if (requestedSub && subs.some((s) => s.id === requestedSub)) {
           setSelectedSubId(requestedSub);
-          const subFlags = flags.filter((f) => f.level_id === requestedSub);
-          setActiveFlag(subFlags[0] || null);
+          setActiveFlag(null);
         }
       })
       .catch(() => {})
@@ -138,15 +137,38 @@ export default function Continent3DMapPage() {
     return computeSubregionPins(flags, style, mapConfig);
   }, [selectedSubId, subStyleMap, allFlags, mapConfig]);
 
+  // Automatically pick the emptiest open corner of the 3D map (never covering active pins or compass rose)
+  const spotlightCornerClass = useMemo(() => {
+    const candidates = [
+      { x: 145, y: 110, cls: "left-4 top-4 lg:left-5 lg:top-5" },
+      { x: 855, y: 110, cls: "right-4 top-4 lg:right-5 lg:top-5" },
+      { x: 855, y: 450, cls: "right-4 bottom-4 lg:right-5 lg:bottom-5" },
+    ];
+    if (activePins.length === 0) return candidates[0].cls;
+
+    let best = candidates[0];
+    let bestClearance = -1;
+    for (const c of candidates) {
+      let minDist = Infinity;
+      for (const p of activePins) {
+        const d = Math.hypot(p.x - c.x, p.y - c.y);
+        if (d < minDist) minDist = d;
+      }
+      if (minDist > bestClearance) {
+        bestClearance = minDist;
+        best = c;
+      }
+    }
+    return best.cls;
+  }, [activePins]);
+
   const selectSubregion = (subId: string) => {
     audioManager.playSfx("pop");
     setSelectedSubId(subId);
+    setActiveFlag(null);
     const meta = subregionMeta.find((m) => m.sub.id === subId);
     if (meta) {
       audioManager.speakBilingual(meta.sub.title, profile.audio_mode, profile.ui_locale);
-      setActiveFlag(meta.flags[0] || null);
-    } else {
-      setActiveFlag(null);
     }
   };
 
@@ -437,7 +459,6 @@ export default function Continent3DMapPage() {
                               e.stopPropagation();
                               handlePinClick(flag);
                             }}
-                            onFocus={() => setActiveFlag(flag)}
                             aria-label={bi(mode, flag.name.id, flag.name.en)}
                             className="group relative flex flex-col items-center"
                           >
@@ -484,6 +505,38 @@ export default function Continent3DMapPage() {
                       );
                     })}
               </div>
+              {/* Floating Large Flag Spotlight in the Emptiest Corner of the 3D Map */}
+              {selectedMeta && activeFlag && (
+                <button
+                  key={`spot-${activeFlag.iso2}`}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    audioManager.playSfx("pop");
+                    audioManager.speakBilingual(
+                      activeFlag.name,
+                      profile.audio_mode,
+                      profile.ui_locale
+                    );
+                  }}
+                  style={{ borderColor: selectedMeta.style.border }}
+                  className={`animate-pin-pop absolute ${spotlightCornerClass} z-30 flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-4 bg-white/95 p-3 shadow-2xl transition-transform hover:scale-105 lg:p-3.5`}
+                >
+                  <FlagDisplay
+                    iso2={activeFlag.iso2}
+                    alt={bi(mode, activeFlag.name.id, activeFlag.name.en)}
+                    waving
+                    className="h-[16vh] max-h-[145px] aspect-[4/3] rounded-xl shadow-sm"
+                  />
+                  <span
+                    style={{ backgroundColor: selectedMeta.style.badgeBg }}
+                    className="font-display max-w-[200px] truncate rounded-full px-3.5 py-0.5 text-sm font-bold text-white shadow-sm lg:text-base"
+                  >
+                    {primaryLang(mode, activeFlag.name.id, activeFlag.name.en)}
+                  </span>
+                </button>
+              )}
+
               {/* Subtle Footnote Right Below the Compass Rose (overview mode only) */}
               {!selectedSubId && (
                 <div className="pointer-events-none absolute bottom-2.5 left-4 z-20 flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 text-xs font-extrabold text-sky-900 shadow-sm lg:text-sm">
