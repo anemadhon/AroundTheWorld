@@ -69,10 +69,35 @@ export default function ExploreContinentBySubregionPage() {
         setExploredSet(
           new Set(flags.filter((f) => f.mastery_level >= 1).map((f) => f.iso2))
         );
-        if (subs.length > 0) {
-          setActiveSubId(subs[0].id);
+
+        const searchParams =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search)
+            : null;
+        const requestedFlag = searchParams?.get("flag")?.toUpperCase();
+        const requestedSub = searchParams?.get("sub");
+
+        const matchedFlag = requestedFlag
+          ? flags.find((f) => f.iso2.toUpperCase() === requestedFlag)
+          : undefined;
+
+        const initialSubId =
+          matchedFlag?.level_id ||
+          (requestedSub && subs.some((s) => s.id === requestedSub)
+            ? requestedSub
+            : subs[0]?.id || "");
+
+        setActiveSubId(initialSubId);
+
+        if (matchedFlag) {
+          const subFlags = flags.filter((f) => f.level_id === initialSubId);
+          const idx = subFlags.findIndex(
+            (f) => f.iso2.toUpperCase() === matchedFlag.iso2.toUpperCase()
+          );
+          setIndex(idx >= 0 ? idx : 0);
+        } else {
+          setIndex(0);
         }
-        setIndex(0);
       })
       .catch(() => {});
   }, [params.slug, profile.id]);

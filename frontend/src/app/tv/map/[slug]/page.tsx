@@ -8,6 +8,7 @@ import { FlagDisplay } from "@/components/FlagDisplay";
 import {
   BulbStoryIcon,
   CheckBadgeStoryIcon,
+  CompassStoryIcon,
   ContinentStoryIcon,
   GlobeStoryIcon,
   PinStoryIcon,
@@ -558,6 +559,21 @@ export default function Continent3DMapPage() {
                 >
                   <BulbStoryIcon className="h-7 w-7" />
                   <span>{primaryLang(mode, "Cerita", "Story")}</span>
+                </TvFocusableButton>
+
+                <TvFocusableButton
+                  onClick={() => {
+                    audioManager.stopSpeech();
+                    router.push(
+                      `/tv/explore/continent/${params.slug}?sub=${encodeURIComponent(
+                        activeFlag.level_id
+                      )}&flag=${encodeURIComponent(activeFlag.iso2)}`
+                    );
+                  }}
+                  className="font-display flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-base font-bold text-white shadow-sm lg:text-lg"
+                >
+                  <CompassStoryIcon className="h-7 w-7" />
+                  <span>{primaryLang(mode, "Detail", "Details")}</span>
                 </TvFocusableButton>
               </div>
             </div>
