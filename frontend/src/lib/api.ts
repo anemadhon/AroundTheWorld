@@ -120,6 +120,10 @@ export const api = {
       `/flags?continent=${encodeURIComponent(continentSlug)}&child_id=${id}`
     );
   },
+  getFlag(iso2: string, childId?: string): Promise<FlagDetail> {
+    const id = childId || getActiveChildId();
+    return apiFetch(`/flags/${encodeURIComponent(iso2)}?child_id=${id}`);
+  },
   exploreFlag(iso2: string, childId?: string): Promise<unknown> {
     const id = childId || getActiveChildId();
     return apiFetch(`/children/${id}/explore/${iso2}`, { method: "POST" });

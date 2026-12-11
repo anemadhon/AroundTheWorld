@@ -68,6 +68,26 @@ export default function Continent3DMapPage() {
         setExploredSet(
           new Set(flags.filter((f) => f.mastery_level >= 1).map((f) => f.iso2))
         );
+
+        const sp =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search)
+            : null;
+        const requestedFlag = sp?.get("flag")?.toUpperCase();
+        const requestedSub = sp?.get("sub");
+
+        const matchedFlag = requestedFlag
+          ? flags.find((f) => f.iso2.toUpperCase() === requestedFlag)
+          : undefined;
+
+        if (matchedFlag) {
+          setSelectedSubId(matchedFlag.level_id);
+          setActiveFlag(matchedFlag);
+        } else if (requestedSub && subs.some((s) => s.id === requestedSub)) {
+          setSelectedSubId(requestedSub);
+          const subFlags = flags.filter((f) => f.level_id === requestedSub);
+          setActiveFlag(subFlags[0] || null);
+        }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -410,7 +430,9 @@ export default function Continent3DMapPage() {
                           className="animate-pin-pop pointer-events-auto absolute -translate-x-1/2 -translate-y-full"
                         >
                           <TvFocusableButton
-                            defaultFocus={idx === 0}
+                            defaultFocus={
+                              activeFlag ? activeFlag.iso2 === flag.iso2 : idx === 0
+                            }
                             onClick={(e) => {
                               e.stopPropagation();
                               handlePinClick(flag);

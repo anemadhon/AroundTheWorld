@@ -10,9 +10,9 @@ import {
   BulbStoryIcon,
   CheckBadgeStoryIcon,
   ContinentStoryIcon,
+  GlobeStoryIcon,
   NextArrowStoryIcon,
   PinStoryIcon,
-  QuizTargetStoryIcon,
   SoundStoryIcon,
 } from "@/components/StoryIcons";
 import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
@@ -401,7 +401,7 @@ export default function ExploreContinentBySubregionPage() {
             </div>
           </div>
 
-          {/* Bottom 3 Action Buttons (Subregion Quiz marked Coming Soon for next phase) */}
+          {/* Bottom 3 Action Buttons: Hear Sound, Read Story, View Country on 3D Map */}
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-4 pb-1">
             <TvFocusableButton
               defaultFocus
@@ -420,16 +420,16 @@ export default function ExploreContinentBySubregionPage() {
               <span>{bi(mode, "Bacakan Cerita", "Read Story")}</span>
             </TvFocusableButton>
 
-            <div
-              aria-disabled="true"
-              className="font-display flex items-center gap-3 rounded-full border-[3px] border-dashed border-slate-300 bg-slate-100/90 py-3 pl-5 pr-7 text-xl font-bold text-slate-500 lg:text-2xl"
+            <TvFocusableButton
+              onClick={() => {
+                audioManager.stopSpeech();
+                router.push(`/tv/country/${encodeURIComponent(current.iso2)}`);
+              }}
+              className="font-display flex items-center gap-3 rounded-full bg-blue-600 py-3 pl-5 pr-8 text-xl font-bold text-white shadow-md lg:text-2xl"
             >
-              <QuizTargetStoryIcon className="h-9 w-9 opacity-60" />
-              <span>{bi(mode, "Tebak Sub-Wilayah", "Subregion Quiz")}</span>
-              <span className="rounded-full bg-amber-100 px-3 py-0.5 text-sm font-extrabold text-amber-700">
-                Coming Soon
-              </span>
-            </div>
+              <GlobeStoryIcon className="h-9 w-9" />
+              <span>{bi(mode, "Peta 3D Negara", "3D Country Map")}</span>
+            </TvFocusableButton>
           </div>
         </>
       )}
