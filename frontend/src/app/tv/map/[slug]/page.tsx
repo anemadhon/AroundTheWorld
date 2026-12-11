@@ -153,64 +153,36 @@ export default function Continent3DMapPage() {
         titleIcon={<ContinentStoryIcon slug={params.slug} className="h-9 w-9" />}
         title={bi(mode, `Peta 3D ${cName.id}`, `${cName.en} 3D Map`)}
         showParentLock={false}
-        centerSlot={
-          selectedMeta ? (
-            <div className="flex items-center gap-2.5">
-              <span
-                style={{
-                  borderColor: selectedMeta.style.border,
-                  backgroundColor: selectedMeta.style.fill,
-                  color: selectedMeta.style.side,
-                }}
-                className="inline-flex items-center gap-2 rounded-full border-[3px] px-4 py-1 text-base font-extrabold shadow-sm lg:text-lg"
-              >
-                <PinStoryIcon className="h-6 w-6 shrink-0" />
-                <span>
-                  {primaryLang(
-                    mode,
-                    selectedMeta.sub.title.id,
-                    selectedMeta.sub.title.en
-                  )}{" "}
-                  • {selectedMeta.flags.length}{" "}
-                  {primaryLang(mode, "Negara", "Countries")}
-                </span>
-              </span>
-              <TvFocusableButton
-                onClick={() => {
-                  audioManager.playSfx("tick");
-                  setSelectedSubId(null);
-                  setActiveFlag(null);
-                }}
-                className="flex items-center gap-1.5 rounded-full border-2 border-[#DBEAFE] bg-white px-4 py-1 text-sm font-extrabold text-blue-700 shadow-sm lg:text-base"
-              >
-                <GlobeStoryIcon className="h-5 w-5" />
-                <span>{primaryLang(mode, "Semua Wilayah", "All Regions")}</span>
-              </TvFocusableButton>
-            </div>
-          ) : (
-            <span className="inline-flex items-center gap-2 rounded-full border-2 border-[#DBEAFE] bg-white/95 px-5 py-1 text-sm font-extrabold text-slate-700 shadow-sm lg:text-base">
-              <PinStoryIcon className="h-5 w-5 shrink-0" />
-              <span>
-                {primaryLang(
-                  mode,
-                  "Klik wilayah berwarna untuk memunculkan pin negara!",
-                  "Click a colored region to reveal country pins!"
-                )}
-              </span>
-            </span>
-          )
-        }
       />
 
-      {/* Color-Coded Subregion Filter Legend Strip (100% D-Pad friendly) */}
+      {/* Color-Coded Subregion Filter Legend Strip (100% D-Pad friendly, "Semua Wilayah" first) */}
       {subregionMeta.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5">
-          {subregionMeta.map(({ sub, style, flags, explored, done }, idx) => {
+          <TvFocusableButton
+            defaultFocus={!selectedSubId}
+            onClick={() => {
+              audioManager.playSfx("tick");
+              setSelectedSubId(null);
+              setActiveFlag(null);
+            }}
+            className={`flex items-center gap-2 rounded-full border-[3px] px-4 py-1 text-sm font-extrabold shadow-sm transition-transform lg:text-base ${
+              !selectedSubId
+                ? "border-blue-600 bg-blue-600 text-white"
+                : "border-blue-400 bg-white text-slate-800"
+            }`}
+          >
+            <GlobeStoryIcon className="h-5 w-5 shrink-0" />
+            <span>{primaryLang(mode, "Semua Wilayah", "All Regions")}</span>
+            <span className={!selectedSubId ? "opacity-90" : "text-slate-500"}>
+              ({exploredSet.size}/{allFlags.length})
+            </span>
+          </TvFocusableButton>
+
+          {subregionMeta.map(({ sub, style, flags, explored, done }) => {
             const isSelected = selectedSubId === sub.id;
             return (
               <TvFocusableButton
                 key={sub.id}
-                defaultFocus={!selectedSubId && idx === 0}
                 onClick={() => selectSubregion(sub.id)}
                 onMouseEnter={() => setHoveredSubId(sub.id)}
                 onMouseLeave={() => setHoveredSubId(null)}
@@ -290,8 +262,8 @@ export default function Continent3DMapPage() {
                   <path d="M 790 515 Q 825 505 860 515 T 930 515" />
                 </g>
 
-                {/* Decorative Storybook Compass Rose (bottom-left) */}
-                <g transform="translate(64, 492)" opacity="0.72">
+                {/* Decorative Storybook Compass Rose (bottom-left, raised slightly for footnote underneath) */}
+                <g transform="translate(64, 466)" opacity="0.78">
                   <circle cx="0" cy="0" r="28" fill="#FFFFFF" fillOpacity="0.85" stroke="#0284C7" strokeWidth="2.5" />
                   <polygon points="0,-22 6,0 -6,0" fill="#EF4444" />
                   <polygon points="0,22 6,0 -6,0" fill="#38BDF8" />
@@ -490,6 +462,19 @@ export default function Continent3DMapPage() {
                       );
                     })}
               </div>
+              {/* Subtle Footnote Right Below the Compass Rose (overview mode only) */}
+              {!selectedSubId && (
+                <div className="pointer-events-none absolute bottom-2.5 left-4 z-20 flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 text-xs font-extrabold text-sky-900 shadow-sm lg:text-sm">
+                  <PinStoryIcon className="h-4 w-4 shrink-0" />
+                  <span>
+                    {primaryLang(
+                      mode,
+                      "Klik wilayah berwarna untuk memunculkan pin negara",
+                      "Click a colored region to reveal country pins"
+                    )}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
