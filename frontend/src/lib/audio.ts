@@ -23,6 +23,10 @@ class TvAudioManager {
   private currentAbort: AbortController | null = null;
   private blobCache = new Map<string, string>();
   private inFlight = new Map<string, Promise<string>>();
+  private prefetchQueue: Array<{ key: string; text: string; lang: "id-ID" | "en-US" }> = [];
+  private queuedKeys = new Set<string>();
+  private activePrefetches = 0;
+  private static readonly MAX_CONCURRENT_PREFETCH = 2;
   private voices: SpeechSynthesisVoice[] = [];
 
   constructor() {
@@ -223,10 +227,52 @@ class TvAudioManager {
 
   /**
    * Silently preloads Neural MP3 into Rust disk cache + browser RAM so playback is 0ms instant.
+   * Uses a max-2 concurrent background queue so active user clicks & API calls always win priority.
    */
   public prefetchText(text: string, lang: "id-ID" | "en-US") {
-    if (typeof window === "undefined" || !text.trim()) return;
-    this.fetchAudioBlob(text, lang).catch(() => {});
+    const clean = text.trim();
+    if (typeof window === "undefined" || !clean) return;
+    const shortLang = lang === "en-US" ? "en" : "id";
+    const key = `${shortLang}|${this.voiceGender}|${this.speed}|${clean}`;
+
+    if (
+      this.blobCache.has(key) ||
+      this.inFlight.has(key) ||
+      this.queuedKeys.has(key)
+    ) {
+      return;
+    }
+
+    // Cap backlog to avoid stale prefetches piling up across rapid screen switches
+    if (this.prefetchQueue.length >= 24) {
+      const dropped = this.prefetchQueue.shift();
+      if (dropped) this.queuedKeys.delete(dropped.key);
+    }
+
+    this.queuedKeys.add(key);
+    this.prefetchQueue.push({ key, text: clean, lang });
+    this.pumpPrefetchQueue();
+  }
+
+  private pumpPrefetchQueue() {
+    while (
+      this.activePrefetches < TvAudioManager.MAX_CONCURRENT_PREFETCH &&
+      this.prefetchQueue.length > 0
+    ) {
+      const item = this.prefetchQueue.shift();
+      if (!item) break;
+      this.queuedKeys.delete(item.key);
+      if (this.blobCache.has(item.key) || this.inFlight.has(item.key)) {
+        continue;
+      }
+      this.activePrefetches++;
+      this.fetchAudioBlob(item.text, item.lang)
+        .catch(() => {})
+        .finally(() => {
+          this.activePrefetches = Math.max(0, this.activePrefetches - 1);
+          this.pumpPrefetchQueue();
+        });
+    }
   }
 
   public prefetchBilingual(

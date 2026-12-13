@@ -132,6 +132,10 @@ pub async fn create_child(
         rt.children.insert(child.id.clone(), child.clone());
     }
     state.persist().await;
+    // Quietly pre-warm the new child's voice profile & personalized greetings in the background
+    if !state.state_path.starts_with(std::env::temp_dir()) {
+        crate::api::tts::spawn_background_prewarm();
+    }
 
     (StatusCode::CREATED, Json(ok_response(child))).into_response()
 }
@@ -494,8 +498,28 @@ pub async fn start_session(
             )
                 .into_response();
         }
-        let t = select_smart_pool_targets(&pool, &progress_map, &child.age_group);
-        (t, state.catalog.flags.clone())
+        let explored_in_level: Vec<_> = pool
+            .iter()
+            .filter(|f| {
+                progress_map
+                    .get(&f.iso2)
+                    .map(|p| p.mastery_level >= 1)
+                    .unwrap_or(false)
+            })
+            .cloned()
+            .collect();
+        let active_pool = if explored_in_level.is_empty() {
+            pool.clone()
+        } else {
+            explored_in_level
+        };
+        let t = select_smart_pool_targets(&active_pool, &progress_map, &child.age_group);
+        let distractors = if active_pool.len() >= 2 {
+            active_pool
+        } else {
+            pool
+        };
+        (t, distractors)
     } else {
         let t = select_smart_pool_targets(&state.catalog.flags, &progress_map, &child.age_group);
         (t, state.catalog.flags.clone())

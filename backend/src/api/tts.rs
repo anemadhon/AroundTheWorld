@@ -8,7 +8,11 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, OnceLock};
+use std::process::Stdio;
+use std::sync::{
+    Arc, OnceLock,
+    atomic::{AtomicBool, Ordering},
+};
 use tokio::fs;
 use tokio::process::Command;
 use tokio::sync::{Mutex, broadcast};
@@ -61,6 +65,65 @@ fn find_edge_tts_binary() -> PathBuf {
         }
     }
     PathBuf::from("edge-tts")
+}
+
+fn find_prewarm_paths() -> Option<(PathBuf, PathBuf)> {
+    let py_candidates = [
+        PathBuf::from(".venv-tts/bin/python"),
+        PathBuf::from("backend/.venv-tts/bin/python"),
+        PathBuf::from("/Users/macbook/madhon/rnd/AroundTheWorld/backend/.venv-tts/bin/python"),
+    ];
+    let script_candidates = [
+        PathBuf::from("scripts/prewarm_tts_cache.py"),
+        PathBuf::from("backend/scripts/prewarm_tts_cache.py"),
+        PathBuf::from("/Users/macbook/madhon/rnd/AroundTheWorld/backend/scripts/prewarm_tts_cache.py"),
+    ];
+    let py = py_candidates.into_iter().find(|p| p.exists())?;
+    let script = script_candidates.into_iter().find(|p| p.exists())?;
+    Some((py, script))
+}
+
+/// Spawns `prewarm_tts_cache.py` non-blockingly in the background (at most one concurrent run)
+/// so fresh installs or newly created child profiles get instant <2ms voices without delaying requests.
+pub fn spawn_background_prewarm() {
+    static PREWARM_RUNNING: AtomicBool = AtomicBool::new(false);
+
+    if std::env::var("DISABLE_AUTO_PREWARM").as_deref() == Ok("1") {
+        return;
+    }
+    let Some((py, script)) = find_prewarm_paths() else {
+        return;
+    };
+    if PREWARM_RUNNING
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return;
+    }
+
+    tokio::spawn(async move {
+        tracing::info!(script = ?script, "Starting non-blocking background TTS pre-warm");
+        let status = Command::new(&py)
+            .arg(&script)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .await;
+
+        match status {
+            Ok(s) if s.success() => {
+                tracing::info!("Background TTS pre-warm completed cleanly");
+            }
+            Ok(s) => {
+                tracing::warn!(code = ?s.code(), "Background TTS pre-warm exited with non-zero status");
+            }
+            Err(err) => {
+                tracing::warn!(?err, "Failed to launch background TTS pre-warm");
+            }
+        }
+        PREWARM_RUNNING.store(false, Ordering::SeqCst);
+    });
 }
 
 pub async fn synthesize_speech(Query(q): Query<TtsQuery>) -> impl IntoResponse {
