@@ -239,13 +239,13 @@ export function QuizEngine({
         showParentLock={false}
         centerSlot={
           totalQ > 0 ? (
-            <div className="flex items-center gap-3 rounded-full border-[3px] border-[#DBEAFE] bg-white py-1.5 pl-3 pr-6 shadow-sm">
-              <PlaneStoryIcon className="h-10 w-10" />
-              <span className="font-display text-xl font-bold text-blue-600 lg:text-2xl">
+            <div className="flex w-full items-center gap-2.5 rounded-full border-2 border-[#DBEAFE] bg-white py-1 pl-2 pr-4 shadow-sm md:w-auto md:gap-3 md:border-[3px] md:py-1.5 md:pl-3 md:pr-6">
+              <PlaneStoryIcon className="h-7 w-7 shrink-0 md:h-10 md:w-10" />
+              <span className="font-display shrink-0 text-sm font-bold text-blue-600 md:text-xl lg:text-2xl">
                 {primaryLang(langMode, "Soal", "Question")} {Math.min(qIndex + 1, totalQ)} /{" "}
                 {totalQ}
               </span>
-              <div className="h-4 w-44 overflow-hidden rounded-full bg-slate-200 lg:w-60">
+              <div className="h-3 flex-1 overflow-hidden rounded-full bg-slate-200 md:h-4 md:w-44 md:flex-none lg:w-60">
                 <div
                   className="h-full rounded-full bg-emerald-500 transition-all duration-300"
                   style={{ width: `${Math.max(12, pct)}%` }}
@@ -275,7 +275,7 @@ export function QuizEngine({
                 "Guess the Flag uses countries you have already explored. The more flags you explore, the more choices unlock!"
               )}
             </p>
-            <div className="mt-2 flex items-center gap-4">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-3 md:gap-4">
               <TvFocusableButton
                 defaultFocus
                 onClick={() =>
@@ -283,16 +283,16 @@ export function QuizEngine({
                     continentSlug ? `/tv/map/${continentSlug}` : "/tv/world"
                   )
                 }
-                className="font-display flex items-center gap-3 rounded-full bg-blue-600 px-9 py-4 text-2xl font-bold text-white shadow-lg"
+                className="font-display flex items-center gap-2.5 rounded-full bg-blue-600 px-6 py-3 text-lg font-bold text-white shadow-lg md:gap-3 md:px-9 md:py-4 md:text-2xl"
               >
-                <CompassStoryIcon className="h-9 w-9" />
+                <CompassStoryIcon className="h-7 w-7 md:h-9 md:w-9" />
                 <span>{bi(langMode, "Mulai Jelajah", "Start Exploring")}</span>
               </TvFocusableButton>
               <TvFocusableButton
                 onClick={handleBack}
-                className="font-display flex items-center gap-3 rounded-full border-[3px] border-[#DBEAFE] bg-white px-8 py-4 text-2xl font-bold text-slate-800 shadow-sm"
+                className="font-display flex items-center gap-2.5 rounded-full border-[3px] border-[#DBEAFE] bg-white px-6 py-3 text-lg font-bold text-slate-800 shadow-sm md:gap-3 md:px-8 md:py-4 md:text-2xl"
               >
-                <BackArrowStoryIcon className="h-8 w-8" />
+                <BackArrowStoryIcon className="h-7 w-7 md:h-8 md:w-8" />
                 <span>{bi(langMode, "Kembali", "Back")}</span>
               </TvFocusableButton>
             </div>
@@ -318,27 +318,27 @@ export function QuizEngine({
             </span>
           </p>
 
-          <div className="mt-4 flex items-center gap-5">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3 md:gap-5">
             <TvFocusableButton
               defaultFocus
               onClick={() => loadSession()}
-              className="font-display flex items-center gap-3 rounded-full bg-orange-500 px-9 py-4 text-2xl font-bold text-white shadow-lg"
+              className="font-display flex items-center gap-2.5 rounded-full bg-orange-500 px-6 py-3 text-lg font-bold text-white shadow-lg md:gap-3 md:px-9 md:py-4 md:text-2xl"
             >
-              <ReplayStoryIcon className="h-9 w-9" />
+              <ReplayStoryIcon className="h-7 w-7 md:h-9 md:w-9" />
               <span>{bi(langMode, "Main Lagi!", "Play Again!")}</span>
             </TvFocusableButton>
             <TvFocusableButton
               onClick={() => router.push("/tv/passport")}
-              className="font-display flex items-center gap-3 rounded-full bg-blue-600 px-9 py-4 text-2xl font-bold text-white shadow-lg"
+              className="font-display flex items-center gap-2.5 rounded-full bg-blue-600 px-6 py-3 text-lg font-bold text-white shadow-lg md:gap-3 md:px-9 md:py-4 md:text-2xl"
             >
-              <PassportStoryIcon className="h-9 w-9" />
+              <PassportStoryIcon className="h-7 w-7 md:h-9 md:w-9" />
               <span>{bi(langMode, "Lihat Paspor", "View Passport")}</span>
             </TvFocusableButton>
             <TvFocusableButton
               onClick={handleBack}
-              className="font-display flex items-center gap-3 rounded-full border-[3px] border-[#DBEAFE] bg-white px-9 py-4 text-2xl font-bold text-slate-800 shadow-sm"
+              className="font-display flex items-center gap-2.5 rounded-full border-[3px] border-[#DBEAFE] bg-white px-6 py-3 text-lg font-bold text-slate-800 shadow-sm md:gap-3 md:px-9 md:py-4 md:text-2xl"
             >
-              <BackArrowStoryIcon className="h-8 w-8" />
+              <BackArrowStoryIcon className="h-7 w-7 md:h-8 md:w-8" />
               <span>{bi(langMode, "Kembali", "Back")}</span>
             </TvFocusableButton>
           </div>
@@ -354,50 +354,50 @@ export function QuizEngine({
                 profile.ui_locale
               )
             }
-            className="flex w-full shrink-0 items-center justify-between rounded-[28px] border-4 border-blue-600 bg-white px-6 py-3 text-left shadow-sm"
+            className="flex w-full shrink-0 items-center justify-between gap-3 rounded-[22px] border-[3px] border-blue-600 bg-white px-4 py-3 text-left shadow-sm md:rounded-[28px] md:border-4 md:px-6"
           >
-            <div className="flex items-center gap-4">
-              <SoundStoryIcon className="h-14 w-14 shrink-0" />
-              <div>
-                <div className="font-display text-2xl font-bold text-slate-800 lg:text-4xl">
+            <div className="flex min-w-0 items-center gap-3 md:gap-4">
+              <SoundStoryIcon className="h-11 w-11 shrink-0 md:h-14 md:w-14" />
+              <div className="min-w-0">
+                <div className="font-display text-lg font-bold leading-snug text-slate-800 md:text-2xl lg:text-4xl">
                   {langMode === "en"
                     ? `Which flag is ${currentQuestion.target_name.en}?`
                     : `Yang mana bendera ${currentQuestion.target_name.id}?`}
                 </div>
                 {langMode === "bilingual" && (
-                  <div className="text-base font-extrabold text-slate-500 lg:text-xl">
+                  <div className="text-xs font-extrabold text-slate-500 md:text-base lg:text-xl">
                     Which flag is {currentQuestion.target_name.en}?
                   </div>
                 )}
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-[#EFF7FF] px-4 py-2 text-sm font-extrabold text-blue-600 lg:text-base">
+            <span className="hidden shrink-0 rounded-full bg-[#EFF7FF] px-4 py-2 text-sm font-extrabold text-blue-600 sm:inline-block lg:text-base">
               ▲ {bi(langMode, "Ulangi Suara", "Repeat Sound")}
             </span>
           </TvFocusableButton>
 
           {/* Positive Feedback Floating Overlay (never shifts cards!) */}
           {(celebrationMsg || stampBanner) && (
-            <div className="pointer-events-none fixed left-1/2 top-[22vh] z-40 flex -translate-x-1/2 flex-wrap items-center justify-center gap-3">
+            <div className="pointer-events-none fixed left-1/2 top-[22vh] z-40 flex w-[92vw] max-w-2xl -translate-x-1/2 flex-wrap items-center justify-center gap-2 md:gap-3">
               {celebrationMsg && (
-                <div className="font-display flex items-center gap-2.5 rounded-full bg-emerald-500 px-7 py-2 text-2xl font-bold text-white shadow-xl">
-                  <SparkleStoryIcon className="h-8 w-8" />
+                <div className="font-display flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-1.5 text-lg font-bold text-white shadow-xl md:gap-2.5 md:px-7 md:py-2 md:text-2xl">
+                  <SparkleStoryIcon className="h-6 w-6 md:h-8 md:w-8" />
                   <span>Yeay! {celebrationMsg}</span>
                 </div>
               )}
               {stampBanner && (
-                <div className="font-display flex items-center gap-2.5 rounded-full bg-amber-400 px-7 py-2 text-2xl font-bold text-slate-900 shadow-xl">
-                  <MedalStampStoryIcon className="h-8 w-8" />
+                <div className="font-display flex items-center gap-2 rounded-full bg-amber-400 px-5 py-1.5 text-lg font-bold text-slate-900 shadow-xl md:gap-2.5 md:px-7 md:py-2 md:text-2xl">
+                  <MedalStampStoryIcon className="h-6 w-6 md:h-8 md:w-8" />
                   <span>{stampBanner}</span>
                 </div>
               )}
             </div>
           )}
 
-          {/* Flag Choices — Fit & Centered without Stretching on 720p/1080p/4K */}
+          {/* Flag Choices — Crisp 4:3 Fit on Phone, Tablet, and Android TV */}
           <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-visible">
             {isGrid2x2 ? (
-              <div className="grid w-full max-w-[780px] grid-cols-2 place-items-center gap-4 lg:gap-5">
+              <div className="grid w-full max-w-[780px] grid-cols-2 place-items-center gap-3 md:gap-4 lg:gap-5">
                 {currentQuestion.options.map((opt, idx) => {
                   const isDimmed = wrongPicks.includes(opt.iso2);
                   const isHinted =
@@ -408,17 +408,17 @@ export function QuizEngine({
                       defaultFocus={idx === 0}
                       disabled={locked || isDimmed}
                       onClick={() => handleSelectOption(opt.iso2)}
-                      className={`flex w-full flex-col items-center justify-center gap-2 rounded-[26px] border-4 border-[#DBEAFE] bg-white p-3.5 shadow-md transition-opacity ${
+                      className={`flex w-full flex-col items-center justify-center gap-2 rounded-[22px] border-[3px] border-[#DBEAFE] bg-white p-3 shadow-md transition-opacity md:rounded-[26px] md:border-4 md:p-3.5 ${
                         isDimmed ? "opacity-35" : "opacity-100"
                       } ${isHinted ? "animate-hint-glow border-emerald-500" : ""}`}
                     >
                       <FlagDisplay
                         iso2={opt.iso2}
                         alt={primaryLang(langMode, opt.name.id, opt.name.en)}
-                        className="h-[20vh] max-h-[195px] aspect-[4/3]"
+                        className="w-full max-w-[144px] aspect-[4/3] md:h-[20vh] md:max-h-[195px] md:w-auto md:max-w-none"
                       />
                       {profile.show_coplay_numbers && (
-                        <span className="font-display rounded-full bg-[#EFF7FF] px-5 py-0.5 text-lg font-bold text-blue-600 lg:text-xl">
+                        <span className="font-display rounded-full bg-[#EFF7FF] px-3.5 py-0.5 text-sm font-bold text-blue-600 md:px-5 md:text-lg lg:text-xl">
                           {primaryLang(langMode, "Nomor", "Number")} {idx + 1}
                         </span>
                       )}
@@ -427,7 +427,7 @@ export function QuizEngine({
                 })}
               </div>
             ) : (
-              <div className="flex w-full max-w-[1200px] items-center justify-center gap-6 lg:gap-8">
+              <div className="flex w-full max-w-[1200px] flex-wrap items-center justify-center gap-3 md:flex-nowrap md:gap-6 lg:gap-8">
                 {currentQuestion.options.map((opt, idx) => {
                   const isDimmed = wrongPicks.includes(opt.iso2);
                   const isHinted =
@@ -442,17 +442,17 @@ export function QuizEngine({
                       defaultFocus={idx === 0}
                       disabled={locked || isDimmed}
                       onClick={() => handleSelectOption(opt.iso2)}
-                      className={`flex w-full ${maxCardW} flex-col items-center justify-center gap-3 rounded-[30px] border-4 border-[#DBEAFE] bg-white p-4 shadow-md transition-opacity ${
+                      className={`flex w-[46%] md:w-full ${maxCardW} flex-col items-center justify-center gap-2 rounded-[22px] border-[3px] border-[#DBEAFE] bg-white p-3 shadow-md transition-opacity md:gap-3 md:rounded-[30px] md:border-4 md:p-4 ${
                         isDimmed ? "opacity-35" : "opacity-100"
                       } ${isHinted ? "animate-hint-glow border-emerald-500" : ""}`}
                     >
                       <FlagDisplay
                         iso2={opt.iso2}
                         alt={primaryLang(langMode, opt.name.id, opt.name.en)}
-                        className="h-[27vh] max-h-[250px] aspect-[4/3]"
+                        className="w-full max-w-[156px] aspect-[4/3] md:h-[27vh] md:max-h-[250px] md:w-auto md:max-w-none"
                       />
                       {profile.show_coplay_numbers && (
-                        <span className="font-display rounded-full bg-[#EFF7FF] px-6 py-1 text-lg font-bold text-blue-600 lg:text-xl">
+                        <span className="font-display rounded-full bg-[#EFF7FF] px-4 py-0.5 text-sm font-bold text-blue-600 md:px-6 md:py-1 md:text-lg lg:text-xl">
                           {primaryLang(langMode, "Nomor", "Number")} {idx + 1}
                         </span>
                       )}
@@ -463,12 +463,21 @@ export function QuizEngine({
             )}
           </div>
 
-          {/* Bottom Remote Control Legend */}
-          <footer className="flex shrink-0 items-center justify-center rounded-full bg-white/80 px-6 py-2 text-sm font-extrabold text-slate-600 lg:text-lg">
-            ◀ ▶ {primaryLang(langMode, "Geser Pilihan", "Move Focus")} &nbsp;•&nbsp; OK{" "}
-            {primaryLang(langMode, "Pilih Jawaban", "Select")} &nbsp;•&nbsp; 1–
-            {currentQuestion.options.length}{" "}
-            {primaryLang(langMode, "Pilih Cepat", "Quick Pick")}
+          {/* Bottom Touch Hint (Mobile) / Remote Legend (Tablet & TV) */}
+          <footer className="flex shrink-0 items-center justify-center rounded-full bg-white/80 px-4 py-1.5 text-center text-xs font-extrabold text-slate-600 md:px-6 md:py-2 md:text-sm lg:text-lg">
+            <span className="md:hidden">
+              {primaryLang(
+                langMode,
+                "Ketuk bendera yang sesuai dengan suara!",
+                "Tap the flag that matches the voice!"
+              )}
+            </span>
+            <span className="hidden md:inline">
+              ◀ ▶ {primaryLang(langMode, "Geser Pilihan", "Move Focus")} &nbsp;•&nbsp; OK{" "}
+              {primaryLang(langMode, "Pilih Jawaban", "Select")} &nbsp;•&nbsp; 1–
+              {currentQuestion.options.length}{" "}
+              {primaryLang(langMode, "Pilih Cepat", "Quick Pick")}
+            </span>
           </footer>
         </>
       ) : null}

@@ -76,44 +76,56 @@ export default function TvHomePage() {
   };
 
   return (
-    <TvSafeFrame>
+    <TvSafeFrame showMobileTabs>
       <TopHud showProfile showParentLock />
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
-        <GlobeMascot className="h-36 w-44 lg:h-44 lg:w-52" />
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center md:gap-5">
+        <GlobeMascot className="h-32 w-40 md:h-36 md:w-44 lg:h-44 lg:w-52" />
 
         <div className="space-y-1.5">
-          <h1 className="font-display text-5xl font-bold tracking-tight text-slate-800 lg:text-7xl">
+          <h1 className="font-display text-4xl font-bold tracking-tight text-slate-800 sm:text-5xl lg:text-7xl">
             AroundTheWorld
           </h1>
-          <p className="text-xl font-extrabold text-slate-600 lg:text-3xl">
+          <p className="text-base font-extrabold text-slate-600 sm:text-xl lg:text-3xl">
             {bi(mode, "Ayo Mengenal Bendera Dunia!", "Let's Learn World Flags!")}
           </p>
         </div>
 
-        {/* 5 Featured Vector Flags Strip */}
-        <div className="flex items-center justify-center gap-4 py-2 lg:gap-6">
-          {FEATURED_FLAGS.map((f) => (
+        {/* Featured Vector Flags Strip (4 flags on narrow mobile, 5 on sm+/Tablet/TV) */}
+        <div className="flex items-center justify-center gap-2.5 py-1.5 sm:gap-4 md:py-2 lg:gap-6">
+          {FEATURED_FLAGS.map((f, idx) => (
             <FlagDisplay
               key={f.iso2}
               iso2={f.iso2}
               alt={bi(mode, f.id, f.en)}
-              className="h-20 w-28 lg:h-24 lg:w-36"
+              className={`h-14 w-[76px] sm:h-16 sm:w-22 md:h-20 md:w-28 lg:h-24 lg:w-36 ${
+                idx === 4 ? "hidden sm:block" : ""
+              }`}
             />
           ))}
         </div>
 
-        {/* Giant TV Primary CTA */}
+        {/* Giant Primary CTA (thumb-friendly full-width pill on Mobile, TV hero pill on md+) */}
         <TvFocusableButton
           defaultFocus
           onClick={handleStart}
-          className="font-display mt-2 flex items-center gap-4 rounded-full bg-orange-500 px-10 py-4 text-2xl font-bold text-white shadow-lg lg:px-14 lg:py-5 lg:text-4xl"
+          className="font-display mt-1 flex w-full max-w-sm items-center justify-center gap-3 rounded-full border-4 border-amber-400 bg-orange-500 px-6 py-4 text-xl font-bold text-white shadow-lg md:mt-2 md:w-auto md:max-w-none md:gap-4 md:border-0 md:px-10 md:text-2xl lg:px-14 lg:py-5 lg:text-4xl"
         >
-          <PlayStoryIcon className="h-10 w-10 lg:h-12 lg:w-12" />
+          <PlayStoryIcon className="h-9 w-9 md:h-10 md:w-10 lg:h-12 lg:w-12" />
           <span>{bi(mode, "Ayo Main!", "Let's Play!")}</span>
         </TvFocusableButton>
 
-        <p className="text-base font-bold text-slate-500 lg:text-xl">
+        {/* Mobile Quick Profile Switch Pill */}
+        <button
+          type="button"
+          onClick={() => openProfileModal()}
+          className="rounded-full border-2 border-[#DBEAFE] bg-white px-6 py-2.5 text-sm font-extrabold text-blue-600 shadow-sm active:scale-95 md:hidden"
+        >
+          {bi(mode, "Ganti Profil Anak", "Switch Child Profile")}
+        </button>
+
+        {/* TV Remote Hint (hidden on touch mobile) */}
+        <p className="hidden text-base font-bold text-slate-500 md:block lg:text-xl">
           {bi(mode, "Tekan tombol OK di Remote TV", "Press OK on TV Remote")}
         </p>
       </div>

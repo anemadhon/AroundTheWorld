@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
@@ -43,6 +43,7 @@ export default function ExploreContinentBySubregionPage() {
   const [activeSubId, setActiveSubId] = useState<string>("");
   const [index, setIndex] = useState(0);
   const [waving, setWaving] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
 
   const handleBack = () => {
     audioManager.stopSpeech();
@@ -193,6 +194,20 @@ export default function ExploreContinentBySubregionPage() {
     audioManager.speakFlagStory(current, profile.audio_mode, profile.ui_locale);
   };
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null) return;
+    const dx = (e.changedTouches[0]?.clientX ?? touchStartXRef.current) - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(dx) > 48) {
+      if (dx < 0) goNext();
+      else goPrev();
+    }
+  };
+
   return (
     <TvSafeFrame>
       <TopHud
@@ -232,16 +247,16 @@ export default function ExploreContinentBySubregionPage() {
         showParentLock={false}
       />
 
-      {/* Geographic Subregion Filter Bar with Completion Badges */}
+      {/* Geographic Subregion Filter Bar (horizontal swipe on Mobile, wrapped on Tablet/TV) */}
       {subregionStats.length > 0 && (
-        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5">
+        <div className="no-scrollbar flex shrink-0 flex-nowrap items-center gap-2 overflow-x-auto py-0.5 md:flex-wrap md:justify-center md:gap-2.5 md:overflow-visible">
           {subregionStats.map(({ sub, total, explored, done }) => {
             const isActive = sub.id === activeSubId;
             return (
               <TvFocusableButton
                 key={sub.id}
                 onClick={() => selectSubregion(sub.id)}
-                className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-extrabold transition-colors lg:text-base ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-colors md:gap-2 md:px-4 md:text-sm lg:text-base ${
                   isActive
                     ? done
                       ? "bg-emerald-600 text-white shadow-md"
@@ -251,7 +266,7 @@ export default function ExploreContinentBySubregionPage() {
                       : "border-2 border-[#DBEAFE] bg-white text-slate-700"
                 }`}
               >
-                {done && <CheckBadgeStoryIcon className="h-5 w-5 shrink-0" />}
+                {done && <CheckBadgeStoryIcon className="h-4 w-4 shrink-0 md:h-5 md:w-5" />}
                 <span>{primaryLang(mode, sub.title.id, sub.title.en)}</span>
                 <span
                   className={
@@ -273,58 +288,62 @@ export default function ExploreContinentBySubregionPage() {
       )}
 
       {!current ? (
-        <div className="flex flex-1 items-center justify-center font-display text-3xl text-slate-600">
+        <div className="flex flex-1 items-center justify-center font-display text-2xl text-slate-600 md:text-3xl">
           {bi(mode, "Memuat Bendera...", "Loading Flags...")}
         </div>
       ) : (
         <>
-          {/* 2-Column TV Cinema Stage (min-h-0 guarantees bottom buttons never clip on Android TV) */}
-          <div className="flex min-h-0 flex-1 items-center justify-center gap-6 lg:gap-10">
-            {/* Left: Arrows + Giant Flag Frame */}
-            <div className="flex flex-col items-center gap-3">
-              <div className="flex items-center gap-4">
+          {/* Responsive Stage: Vertical Touch Card on Mobile (swipeable!), 2-Column Cinema on Tablet/TV */}
+          <div
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="flex min-h-0 flex-1 flex-col items-center justify-start gap-4 md:flex-row md:justify-center md:gap-6 lg:gap-10"
+          >
+            {/* Left / Top: Arrows + Giant Flag Frame */}
+            <div className="flex w-full flex-col items-center gap-2.5 md:w-auto md:gap-3">
+              <div className="flex items-center gap-2.5 md:gap-4">
                 <TvFocusableButton
                   onClick={goPrev}
                   aria-label="Previous flag"
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm lg:h-16 lg:w-16"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm md:h-14 md:w-14 lg:h-16 lg:w-16"
                 >
-                  <BackArrowStoryIcon className="h-10 w-10 lg:h-11 lg:w-11" />
+                  <BackArrowStoryIcon className="h-7 w-7 md:h-10 md:w-10 lg:h-11 lg:w-11" />
                 </TvFocusableButton>
 
                 <TvFocusableButton
                   onClick={() => pronounceFlag(current)}
-                  className="rounded-[30px] border-4 border-[#DBEAFE] bg-white p-4 shadow-xl lg:rounded-[36px] lg:p-5"
+                  className="rounded-[24px] border-4 border-[#DBEAFE] bg-white p-3 shadow-xl md:rounded-[30px] md:p-4 lg:rounded-[36px] lg:p-5"
                 >
                   <FlagDisplay
                     iso2={current.iso2}
                     alt={bi(mode, current.name.id, current.name.en)}
                     waving={waving}
-                    className="h-[34vh] max-h-[290px] aspect-[4/3]"
+                    className="h-44 sm:h-52 md:h-[34vh] md:max-h-[290px] aspect-[4/3]"
                   />
                 </TvFocusableButton>
 
                 <TvFocusableButton
                   onClick={goNext}
                   aria-label="Next flag"
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm lg:h-16 lg:w-16"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm md:h-14 md:w-14 lg:h-16 lg:w-16"
                 >
-                  <NextArrowStoryIcon className="h-10 w-10 lg:h-11 lg:w-11" />
+                  <NextArrowStoryIcon className="h-7 w-7 md:h-10 md:w-10 lg:h-11 lg:w-11" />
                 </TvFocusableButton>
               </div>
 
               {/* Progress Dots (blue = current, green = explored, slate = unvisited) */}
-              <div className="flex max-w-md flex-wrap items-center justify-center gap-2">
+              <div className="flex max-w-md flex-wrap items-center justify-center gap-1.5 md:gap-2">
                 {activeFlags.map((f, i) => {
                   const isVisited = exploredSet.has(f.iso2);
                   return (
                     <span
                       key={f.iso2}
-                      className={`h-3 rounded-full transition-all ${
+                      className={`h-2.5 rounded-full transition-all md:h-3 ${
                         i === index
-                          ? "w-8 bg-blue-600"
+                          ? "w-7 bg-blue-600 md:w-8"
                           : isVisited
-                            ? "w-3 bg-emerald-400"
-                            : "w-3 bg-slate-300"
+                            ? "w-2.5 bg-emerald-400 md:w-3"
+                            : "w-2.5 bg-slate-300 md:w-3"
                       }`}
                     />
                   );
@@ -332,38 +351,15 @@ export default function ExploreContinentBySubregionPage() {
               </div>
             </div>
 
-            {/* Right: Unified Country Title ("Brasil • Brazil") + Mnemonic Story Card */}
-            <div className="flex max-w-2xl flex-1 flex-col gap-4">
-              <h2 className="font-display text-4xl font-bold leading-tight text-slate-800 lg:text-6xl">
+            {/* Right / Bottom: Country Title + Mnemonic Story Card */}
+            <div className="flex w-full max-w-2xl flex-1 flex-col gap-3 text-center md:gap-4 md:text-left">
+              <h2 className="font-display text-3xl font-bold leading-tight text-slate-800 md:text-4xl lg:text-6xl">
                 {bi(mode, current.name.id, current.name.en)}
               </h2>
 
-              {/* Cerita Bendera (Mnemonic Card) */}
-              <div className="rounded-3xl border-4 border-amber-400 bg-[#FFFBF2] p-5 shadow-sm lg:p-6">
-                <div className="font-display flex items-center gap-2.5 text-xl font-semibold text-amber-600 lg:text-2xl">
-                  <BulbStoryIcon className="h-8 w-8 shrink-0" />
-                  <span>{bi(mode, "Cerita Bendera", "Flag Story")}</span>
-                </div>
-                {mode !== "en" && (
-                  <p className="mt-2 text-xl font-extrabold leading-snug text-slate-800 lg:text-2xl">
-                    {current.mnemonic.id}
-                  </p>
-                )}
-                {mode === "en" && (
-                  <p className="mt-2 text-xl font-extrabold leading-snug text-slate-800 lg:text-2xl">
-                    {current.mnemonic.en}
-                  </p>
-                )}
-                {mode === "bilingual" && (
-                  <p className="mt-2 text-lg font-bold text-slate-600 lg:text-xl">
-                    &ldquo;{current.mnemonic.en}&rdquo;
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="flex items-center gap-2 rounded-full border-2 border-[#DBEAFE] bg-white px-5 py-2 text-lg font-extrabold text-slate-700">
-                  <PinStoryIcon className="h-7 w-7" />
+              <div className="flex flex-wrap items-center justify-center gap-2 md:order-last md:justify-start md:gap-3">
+                <span className="flex items-center gap-1.5 rounded-full border-2 border-[#DBEAFE] bg-white px-3.5 py-1.5 text-sm font-extrabold text-slate-700 md:gap-2 md:px-5 md:py-2 md:text-lg">
+                  <PinStoryIcon className="h-5 w-5 md:h-7 md:w-7" />
                   <span>
                     {bi(mode, "Ibu Kota", "Capital")}:{" "}
                     {bi(mode, current.capital.id, current.capital.en)}
@@ -371,8 +367,8 @@ export default function ExploreContinentBySubregionPage() {
                 </span>
 
                 {activeSubStat?.done && (
-                  <span className="flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-base font-extrabold text-white shadow-sm">
-                    <CheckBadgeStoryIcon className="h-6 w-6" />
+                  <span className="flex items-center gap-1.5 rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm md:gap-2 md:px-4 md:py-2 md:text-base">
+                    <CheckBadgeStoryIcon className="h-5 w-5 md:h-6 md:w-6" />
                     <span>
                       {primaryLang(
                         mode,
@@ -386,7 +382,7 @@ export default function ExploreContinentBySubregionPage() {
                 {activeSubStat?.done && nextUnfinishedSub && (
                   <TvFocusableButton
                     onClick={() => selectSubregion(nextUnfinishedSub.sub.id)}
-                    className="flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-base font-extrabold text-white shadow-sm"
+                    className="flex items-center gap-1.5 rounded-full bg-blue-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm md:gap-2 md:px-4 md:py-2 md:text-base"
                   >
                     <span>
                       {primaryLang(
@@ -398,26 +394,49 @@ export default function ExploreContinentBySubregionPage() {
                   </TvFocusableButton>
                 )}
               </div>
+
+              {/* Cerita Bendera (Mnemonic Card) */}
+              <div className="rounded-3xl border-4 border-amber-400 bg-[#FFFBF2] p-4 text-left shadow-sm md:p-5 lg:p-6">
+                <div className="font-display flex items-center gap-2 text-base font-semibold text-amber-600 md:gap-2.5 md:text-xl lg:text-2xl">
+                  <BulbStoryIcon className="h-6 w-6 shrink-0 md:h-8 md:w-8" />
+                  <span>{bi(mode, "Cerita Bendera", "Flag Story")}</span>
+                </div>
+                {mode !== "en" && (
+                  <p className="mt-1.5 text-base font-extrabold leading-snug text-slate-800 md:mt-2 md:text-xl lg:text-2xl">
+                    {current.mnemonic.id}
+                  </p>
+                )}
+                {mode === "en" && (
+                  <p className="mt-1.5 text-base font-extrabold leading-snug text-slate-800 md:mt-2 md:text-xl lg:text-2xl">
+                    {current.mnemonic.en}
+                  </p>
+                )}
+                {mode === "bilingual" && (
+                  <p className="mt-1.5 text-sm font-bold text-slate-600 md:mt-2 md:text-lg lg:text-xl">
+                    &ldquo;{current.mnemonic.en}&rdquo;
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Bottom 3 Action Buttons: Hear Sound, Read Story, View Country on 3D Map */}
-          <div className="flex shrink-0 flex-wrap items-center justify-center gap-4 pb-1">
+          {/* Bottom 3 Action Buttons: 2+1 Grid on Mobile, Inline Row on Tablet/TV */}
+          <div className="grid w-full shrink-0 grid-cols-2 gap-2.5 pb-1 md:flex md:w-auto md:flex-wrap md:items-center md:justify-center md:gap-4">
             <TvFocusableButton
               defaultFocus
               onClick={() => pronounceFlag(current)}
-              className="font-display flex items-center gap-3 rounded-full bg-orange-500 py-3 pl-5 pr-8 text-xl font-bold text-white shadow-md lg:text-2xl"
+              className="font-display flex items-center justify-center gap-2 rounded-full bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-md md:gap-3 md:pl-5 md:pr-8 md:text-xl lg:text-2xl"
             >
-              <SoundStoryIcon className="h-9 w-9" />
-              <span>{bi(mode, "Dengar Suara", "Hear Sound")}</span>
+              <SoundStoryIcon className="h-7 w-7 shrink-0 md:h-9 md:w-9" />
+              <span>{primaryLang(mode, "Dengar Suara", "Hear Sound")}</span>
             </TvFocusableButton>
 
             <TvFocusableButton
               onClick={readStory}
-              className="font-display flex items-center gap-3 rounded-full border-[3px] border-[#DBEAFE] bg-white py-3 pl-5 pr-8 text-xl font-bold text-slate-800 shadow-sm lg:text-2xl"
+              className="font-display flex items-center justify-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-white px-4 py-3 text-base font-bold text-slate-800 shadow-sm md:gap-3 md:pl-5 md:pr-8 md:text-xl lg:text-2xl"
             >
-              <BulbStoryIcon className="h-9 w-9" />
-              <span>{bi(mode, "Bacakan Cerita", "Read Story")}</span>
+              <BulbStoryIcon className="h-7 w-7 shrink-0 md:h-9 md:w-9" />
+              <span>{primaryLang(mode, "Bacakan Cerita", "Read Story")}</span>
             </TvFocusableButton>
 
             <TvFocusableButton
@@ -425,9 +444,9 @@ export default function ExploreContinentBySubregionPage() {
                 audioManager.stopSpeech();
                 router.push(`/tv/country/${encodeURIComponent(current.iso2)}`);
               }}
-              className="font-display flex items-center gap-3 rounded-full bg-blue-600 py-3 pl-5 pr-8 text-xl font-bold text-white shadow-md lg:text-2xl"
+              className="font-display col-span-2 flex items-center justify-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-base font-bold text-white shadow-md md:col-span-1 md:gap-3 md:pl-5 md:pr-8 md:text-xl lg:text-2xl"
             >
-              <GlobeStoryIcon className="h-9 w-9" />
+              <GlobeStoryIcon className="h-7 w-7 shrink-0 md:h-9 md:w-9" />
               <span>{bi(mode, "Peta 3D Negara", "3D Country Map")}</span>
             </TvFocusableButton>
           </div>

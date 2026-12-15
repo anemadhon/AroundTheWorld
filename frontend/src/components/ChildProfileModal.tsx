@@ -100,16 +100,16 @@ export function ChildProfileModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 p-3 sm:p-6"
     >
-      <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-[36px] border-4 border-[#DBEAFE] bg-[#FFFBF2] p-7 shadow-2xl lg:p-9">
+      <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-[28px] border-4 border-[#DBEAFE] bg-[#FFFBF2] p-5 shadow-2xl sm:rounded-[36px] sm:p-7 lg:p-9">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-3 sm:gap-4">
           <div>
-            <span className="inline-block rounded-full bg-[#EFF7FF] px-4 py-1 text-sm font-extrabold text-blue-600">
+            <span className="inline-block rounded-full bg-[#EFF7FF] px-3 py-0.5 text-xs font-extrabold text-blue-600 sm:px-4 sm:py-1 sm:text-sm">
               {bi(mode, "PROFIL PENJELAJAH CILIK", "LITTLE EXPLORER PROFILE")}
             </span>
-            <h2 className="font-display mt-1.5 text-3xl font-bold text-slate-800 lg:text-4xl">
+            <h2 className="font-display mt-1.5 text-2xl font-bold text-slate-800 sm:text-3xl lg:text-4xl">
               {bi(mode, "Siapa yang Bermain?", "Who Is Playing?")}
             </h2>
           </div>
@@ -121,10 +121,10 @@ export function ChildProfileModal({
               onClose();
             }}
             aria-label={bi(mode, "Tutup", "Close")}
-            className="flex items-center gap-2 rounded-full border-2 border-rose-200 bg-white py-1.5 pl-2 pr-4 text-base font-extrabold text-slate-700 shadow-sm transition-transform hover:scale-105 cursor-pointer"
+            className="flex shrink-0 items-center gap-1.5 rounded-full border-2 border-rose-200 bg-white p-1.5 text-sm font-extrabold text-slate-700 shadow-sm transition-transform hover:scale-105 cursor-pointer sm:gap-2 sm:py-1.5 sm:pl-2 sm:pr-4 sm:text-base"
           >
-            <CloseStoryIcon className="h-8 w-8" />
-            <span>{bi(mode, "Tutup", "Close")}</span>
+            <CloseStoryIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+            <span className="hidden sm:inline">{bi(mode, "Tutup", "Close")}</span>
           </button>
         </div>
 
@@ -213,7 +213,7 @@ export function ChildProfileModal({
             <label className="mb-2 block text-lg font-extrabold text-slate-700">
               {bi(mode, "Umur Anak (Tahun)", "Child's Age (Years)")}
             </label>
-            <div className="grid grid-cols-5 gap-3">
+            <div className="grid grid-cols-5 gap-2 sm:gap-3">
               {[3, 4, 5, 6, 7].map((yr) => {
                 const selected = ageYears === yr;
                 return (
@@ -224,13 +224,13 @@ export function ChildProfileModal({
                       audioManager.playSfx("tick");
                       setAgeYears(yr);
                     }}
-                    className={`font-display rounded-2xl py-3 text-2xl font-bold transition-transform cursor-pointer ${
+                    className={`font-display rounded-2xl py-2.5 text-base font-bold transition-transform cursor-pointer sm:py-3 sm:text-2xl ${
                       selected
                         ? "scale-105 border-4 border-amber-400 bg-blue-600 text-white shadow-md"
                         : "border-[3px] border-[#DBEAFE] bg-white text-slate-800"
                     }`}
                   >
-                    {yr} {primaryLang(mode, "thn", "yrs")}
+                    {yr} <span className="hidden sm:inline">{primaryLang(mode, "thn", "yrs")}</span>
                   </button>
                 );
               })}

@@ -169,7 +169,10 @@ export default function MemoryMatchPage() {
     }
   };
 
-  const colsClass = cards.length <= 4 ? "grid-cols-2 max-w-3xl" : "grid-cols-3 max-w-5xl";
+  const colsClass =
+    cards.length <= 4
+      ? "grid-cols-2 max-w-3xl"
+      : "grid-cols-2 md:grid-cols-3 max-w-5xl";
 
   return (
     <TvSafeFrame>
@@ -207,8 +210,8 @@ export default function MemoryMatchPage() {
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 items-center justify-center">
-          <div className="flex w-full max-w-6xl items-end justify-center gap-6">
-            <div className={`grid flex-1 gap-5 ${colsClass}`}>
+          <div className="flex w-full max-w-6xl flex-col items-end justify-center gap-3 md:flex-row md:items-end md:gap-6">
+            <div className={`grid w-full flex-1 gap-3 md:gap-5 ${colsClass}`}>
               {cards.map((card, idx) => (
                 <TvFocusableButton
                   key={`${shuffleKey}-${idx}`}
@@ -219,7 +222,7 @@ export default function MemoryMatchPage() {
                       ? { animationDelay: `${idx * 45}ms` }
                       : undefined
                   }
-                  className={`flex h-52 flex-col items-center justify-center rounded-3xl border-4 p-4 shadow-md lg:h-64 ${
+                  className={`flex h-36 flex-col items-center justify-center rounded-2xl border-[3px] p-3 shadow-md sm:h-44 md:h-52 md:rounded-3xl md:border-4 md:p-4 lg:h-64 ${
                     shuffling ? "animate-card-shuffle" : ""
                   } ${
                     card.matched
@@ -234,14 +237,14 @@ export default function MemoryMatchPage() {
                       <FlagDisplay
                         iso2={card.flag.iso2}
                         alt={primaryLang(mode, card.flag.name.id, card.flag.name.en)}
-                        className="h-32 w-48 lg:h-40 lg:w-60"
+                        className="h-20 w-28 sm:h-24 sm:w-32 md:h-32 md:w-48 lg:h-40 lg:w-60"
                       />
-                      <span className="font-display mt-2 text-2xl font-bold text-slate-800">
+                      <span className="font-display mt-1.5 text-center text-sm font-bold leading-tight text-slate-800 md:mt-2 md:text-2xl">
                         {bi(mode, card.flag.name.id, card.flag.name.en)}
                       </span>
                     </>
                   ) : (
-                    <GlobeStoryIcon className="h-24 w-24" />
+                    <GlobeStoryIcon className="h-16 w-16 md:h-24 md:w-24" />
                   )}
                 </TvFocusableButton>
               ))}
@@ -251,10 +254,10 @@ export default function MemoryMatchPage() {
               onClick={handleShuffle}
               aria-label={bi(mode, "Acak Kartu", "Shuffle")}
               title={bi(mode, "Acak Kartu", "Shuffle")}
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white shadow-lg lg:h-20 lg:w-20"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white shadow-lg md:h-16 md:w-16 lg:h-20 lg:w-20"
             >
               <ReplayStoryIcon
-                className={`h-10 w-10 lg:h-12 lg:w-12 ${
+                className={`h-8 w-8 md:h-10 md:w-10 lg:h-12 lg:w-12 ${
                   shuffling ? "animate-icon-spin-once" : ""
                 }`}
               />

@@ -207,18 +207,18 @@ export default function Country3DMapPage() {
       />
 
       {loading || !flag || !geo ? (
-        <div className="flex flex-1 items-center justify-center font-display text-3xl text-slate-600">
+        <div className="flex flex-1 items-center justify-center font-display text-2xl text-slate-600 md:text-3xl">
           {bi(mode, "Menyiapkan Peta 3D Negara...", "Preparing 3D Country Map...")}
         </div>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-12 items-center gap-6">
-          {/* Left 7 Columns: True 3D Extruded Country Landmass Diorama */}
-          <div className="col-span-7 flex h-full min-h-0 flex-col items-center justify-center gap-3">
-            <div className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-visible">
+        <div className="grid min-h-0 flex-1 grid-cols-1 items-start gap-4 md:grid-cols-12 md:items-center md:gap-6">
+          {/* Top (Mobile) / Left 7 Columns (Tablet & TV): True 3D Extruded Country Landmass Diorama */}
+          <div className="col-span-1 flex flex-col items-center justify-center gap-2.5 md:col-span-7 md:h-full md:min-h-0 md:gap-3">
+            <div className="relative flex w-full items-center justify-center overflow-visible md:min-h-0 md:flex-1">
               <div
                 onClick={speakCountryAndCapital}
                 style={{ transform: CAMERA_TRANSFORMS[camera] }}
-                className="relative aspect-[800/540] h-full max-h-full max-w-full cursor-pointer rounded-[32px] border-4 border-sky-300 border-b-[10px] border-b-sky-500/80 bg-gradient-to-b from-[#5EC4FA] via-[#8AD9FF] to-[#C2EBFF] shadow-2xl transition-transform duration-500"
+                className="relative aspect-[800/540] w-full cursor-pointer rounded-[24px] border-4 border-sky-300 border-b-[8px] border-b-sky-500/80 bg-gradient-to-b from-[#5EC4FA] via-[#8AD9FF] to-[#C2EBFF] shadow-2xl transition-transform duration-500 md:h-full md:max-h-full md:w-auto md:max-w-full md:rounded-[32px] md:border-b-[10px]"
               >
                 <svg
                   viewBox="0 0 800 540"
@@ -379,7 +379,7 @@ export default function Country3DMapPage() {
                   <div className="flex flex-col items-center">
                     <span
                       style={{ backgroundColor: theme.border }}
-                      className="mb-1 whitespace-nowrap rounded-full px-3 py-0.5 text-xs font-extrabold text-white shadow-md lg:text-sm"
+                      className="mb-1 whitespace-nowrap rounded-full px-3 py-0.5 text-xs font-extrabold text-white shadow-md md:mb-1.5 md:px-4 md:py-1 md:text-base lg:text-lg"
                     >
                       {primaryLang(mode, flag.capital.id, flag.capital.en)}
                     </span>
@@ -404,7 +404,7 @@ export default function Country3DMapPage() {
             </div>
 
             {/* Interactive 3D Camera Angle Controls */}
-            <div className="flex shrink-0 items-center justify-center gap-3">
+            <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 md:gap-3">
               {(
                 [
                   ["tilt", primaryLang(mode, "3D Miring", "3D Tilt")],
@@ -415,7 +415,7 @@ export default function Country3DMapPage() {
                 <TvFocusableButton
                   key={preset}
                   onClick={() => setCamera(preset)}
-                  className={`rounded-full px-5 py-1.5 text-sm font-extrabold shadow-sm lg:text-base ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm md:px-5 md:py-2 md:text-base lg:text-lg ${
                     camera === preset
                       ? "bg-blue-600 text-white"
                       : "border-2 border-[#DBEAFE] bg-white text-slate-700"
@@ -427,14 +427,14 @@ export default function Country3DMapPage() {
             </div>
           </div>
 
-          {/* Right 5 Columns: Country Spotlight Info, Capital & Fun Fact */}
-          <div className="col-span-5 flex flex-col gap-4 rounded-[32px] border-4 border-[#DBEAFE] bg-white p-6 shadow-lg">
+          {/* Bottom (Mobile) / Right 5 Columns (Tablet & TV): Country Spotlight Info, Capital & Fun Fact */}
+          <div className="col-span-1 flex flex-col gap-3 rounded-[26px] border-4 border-[#DBEAFE] bg-white p-4 shadow-lg md:col-span-5 md:gap-4 md:rounded-[32px] md:p-6">
             {/* Flag + Country Name Header */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 md:gap-4">
               <FlagDisplay
                 iso2={flag.iso2}
                 alt={bi(mode, flag.name.id, flag.name.en)}
-                className="h-20 aspect-[4/3] shrink-0 lg:h-24"
+                className="h-16 aspect-[4/3] shrink-0 md:h-20 lg:h-24"
               />
               <div className="min-w-0">
                 <span
@@ -442,19 +442,19 @@ export default function Country3DMapPage() {
                     backgroundColor: theme.fill,
                     color: theme.sideDeep,
                   }}
-                  className="inline-block rounded-full px-3 py-0.5 text-xs font-extrabold lg:text-sm"
+                  className="inline-block rounded-full px-2.5 py-0.5 text-xs font-extrabold md:px-3.5 md:py-1 md:text-base lg:text-lg"
                 >
                   {bi(mode, theme.nameId, theme.nameEn)} • {hemisphereLabel}
                 </span>
-                <h2 className="font-display mt-1 text-3xl font-bold leading-tight text-slate-800 lg:text-4xl">
+                <h2 className="font-display mt-1 text-2xl font-bold leading-tight text-slate-800 md:text-3xl lg:text-4xl">
                   {bi(mode, flag.name.id, flag.name.en)}
                 </h2>
               </div>
             </div>
 
             {/* Capital City Pill */}
-            <div className="flex items-center gap-2.5 rounded-2xl border-2 border-[#DBEAFE] bg-[#EFF7FF] px-4 py-2.5 text-lg font-extrabold text-slate-800">
-              <PinStoryIcon className="h-7 w-7 shrink-0" />
+            <div className="flex items-center gap-2 rounded-2xl border-2 border-[#DBEAFE] bg-[#EFF7FF] px-3.5 py-2 text-sm font-extrabold text-slate-800 md:gap-2.5 md:px-4 md:py-2.5 md:text-lg">
+              <PinStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
               <span>
                 {bi(mode, "Ibu Kota", "Capital")}:{" "}
                 <span className="text-blue-700">
@@ -464,52 +464,52 @@ export default function Country3DMapPage() {
             </div>
 
             {/* Fun Fact Storybook Box */}
-            <div className="rounded-3xl border-4 border-amber-400 bg-[#FFFBF2] p-4 shadow-sm lg:p-5">
-              <div className="font-display flex items-center gap-2 text-lg font-semibold text-amber-600 lg:text-xl">
-                <SparkleStoryIcon className="h-7 w-7 shrink-0" />
+            <div className="rounded-3xl border-4 border-amber-400 bg-[#FFFBF2] p-3.5 shadow-sm md:p-4 lg:p-5">
+              <div className="font-display flex items-center gap-2 text-base font-semibold text-amber-600 md:text-lg lg:text-xl">
+                <SparkleStoryIcon className="h-6 w-6 shrink-0 md:h-7 md:w-7" />
                 <span>{bi(mode, "Fakta Seru!", "Fun Fact!")}</span>
               </div>
               {mode !== "en" && (
-                <p className="mt-1.5 text-lg font-extrabold leading-snug text-slate-800 lg:text-xl">
+                <p className="mt-1.5 text-sm font-extrabold leading-snug text-slate-800 md:text-lg lg:text-xl">
                   {flag.fun_fact.id}
                 </p>
               )}
               {mode === "en" && (
-                <p className="mt-1.5 text-lg font-extrabold leading-snug text-slate-800 lg:text-xl">
+                <p className="mt-1.5 text-sm font-extrabold leading-snug text-slate-800 md:text-lg lg:text-xl">
                   {flag.fun_fact.en}
                 </p>
               )}
               {mode === "bilingual" && (
-                <p className="mt-1.5 text-base font-bold text-slate-600 lg:text-lg">
+                <p className="mt-1.5 text-xs font-bold text-slate-600 md:text-base lg:text-lg">
                   &ldquo;{flag.fun_fact.en}&rdquo;
                 </p>
               )}
             </div>
 
             {/* Voice Action Buttons */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-2 gap-2.5 pt-1 md:gap-3">
               <TvFocusableButton
                 defaultFocus
                 onClick={speakCountryAndCapital}
-                className="font-display flex items-center justify-center gap-2 rounded-full bg-orange-500 px-4 py-3 text-lg font-bold text-white shadow-md lg:text-xl"
+                className="font-display flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-3 py-2.5 text-sm font-bold text-white shadow-md md:gap-2 md:px-4 md:py-3 md:text-lg lg:text-xl"
               >
-                <SoundStoryIcon className="h-8 w-8 shrink-0" />
+                <SoundStoryIcon className="h-6 w-6 shrink-0 md:h-8 md:w-8" />
                 <span>{primaryLang(mode, "Dengar Nama", "Hear Name")}</span>
               </TvFocusableButton>
 
               <TvFocusableButton
                 onClick={speakFunFact}
-                className="font-display flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-4 py-3 text-lg font-bold text-white shadow-md lg:text-xl"
+                className="font-display flex items-center justify-center gap-1.5 rounded-full bg-emerald-500 px-3 py-2.5 text-sm font-bold text-white shadow-md md:gap-2 md:px-4 md:py-3 md:text-lg lg:text-xl"
               >
-                <SparkleStoryIcon className="h-8 w-8 shrink-0" />
+                <SparkleStoryIcon className="h-6 w-6 shrink-0 md:h-8 md:w-8" />
                 <span>{primaryLang(mode, "Fakta Seru", "Fun Fact")}</span>
               </TvFocusableButton>
 
               <TvFocusableButton
                 onClick={speakStory}
-                className="font-display col-span-2 flex items-center justify-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-[#EFF7FF] px-4 py-2.5 text-lg font-bold text-slate-800 shadow-sm lg:text-xl"
+                className="font-display col-span-2 flex items-center justify-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-[#EFF7FF] px-4 py-2.5 text-sm font-bold text-slate-800 shadow-sm md:text-lg lg:text-xl"
               >
-                <BulbStoryIcon className="h-8 w-8 shrink-0" />
+                <BulbStoryIcon className="h-6 w-6 shrink-0 md:h-8 md:w-8" />
                 <span>{bi(mode, "Bacakan Cerita Bendera", "Read Flag Story")}</span>
               </TvFocusableButton>
             </div>

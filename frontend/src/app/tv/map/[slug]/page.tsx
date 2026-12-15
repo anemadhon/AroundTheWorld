@@ -202,9 +202,9 @@ export default function Continent3DMapPage() {
         showParentLock={false}
       />
 
-      {/* Color-Coded Subregion Filter Legend Strip (100% D-Pad friendly, "Semua Wilayah" first) */}
+      {/* Color-Coded Subregion Filter Legend Strip (horizontal swipe on Mobile, wrapped D-Pad pills on Tablet/TV) */}
       {subregionMeta.length > 0 && (
-        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2.5">
+        <div className="no-scrollbar flex shrink-0 flex-nowrap items-center gap-2 overflow-x-auto py-0.5 md:flex-wrap md:justify-center md:gap-2.5 md:overflow-visible">
           <TvFocusableButton
             defaultFocus={!selectedSubId}
             onClick={() => {
@@ -212,13 +212,13 @@ export default function Continent3DMapPage() {
               setSelectedSubId(null);
               setActiveFlag(null);
             }}
-            className={`flex items-center gap-2 rounded-full border-[3px] px-4 py-1 text-sm font-extrabold shadow-sm transition-transform lg:text-base ${
+            className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[2.5px] px-3 py-1 text-xs font-extrabold shadow-sm transition-transform md:gap-2 md:border-[3px] md:px-4 md:py-1.5 md:text-lg lg:text-xl ${
               !selectedSubId
                 ? "border-blue-600 bg-blue-600 text-white"
                 : "border-blue-400 bg-white text-slate-800"
             }`}
           >
-            <GlobeStoryIcon className="h-5 w-5 shrink-0" />
+            <GlobeStoryIcon className="h-4 w-4 shrink-0 md:h-6 md:w-6" />
             <span>{primaryLang(mode, "Semua Wilayah", "All Regions")}</span>
             <span className={!selectedSubId ? "opacity-90" : "text-slate-500"}>
               ({exploredSet.size}/{allFlags.length})
@@ -240,19 +240,19 @@ export default function Continent3DMapPage() {
                   backgroundColor: isSelected ? style.border : "#FFFFFF",
                   color: isSelected ? "#FFFFFF" : "#1E293B",
                 }}
-                className="flex items-center gap-2 rounded-full border-[3px] px-4 py-1 text-sm font-extrabold shadow-sm transition-transform lg:text-base"
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[2.5px] px-3 py-1 text-xs font-extrabold shadow-sm transition-transform md:gap-2 md:border-[3px] md:px-4 md:py-1.5 md:text-lg lg:text-xl"
               >
                 <span
                   style={{
                     backgroundColor: isSelected ? "#FFFFFF" : style.border,
                   }}
-                  className="h-3.5 w-3.5 shrink-0 rounded-full"
+                  className="h-3 w-3 shrink-0 rounded-full md:h-4 md:w-4"
                 />
                 <span>{primaryLang(mode, sub.title.id, sub.title.en)}</span>
                 <span className={isSelected ? "opacity-90" : "text-slate-500"}>
                   ({explored}/{flags.length})
                 </span>
-                {done && <CheckBadgeStoryIcon className="h-5 w-5 shrink-0" />}
+                {done && <CheckBadgeStoryIcon className="h-4 w-4 shrink-0 md:h-6 md:w-6" />}
               </TvFocusableButton>
             );
           })}
@@ -261,15 +261,15 @@ export default function Continent3DMapPage() {
 
       {/* Main 3D Perspective Storybook Map Stage */}
       {loading ? (
-        <div className="flex flex-1 items-center justify-center font-display text-3xl text-slate-600">
+        <div className="flex flex-1 items-center justify-center font-display text-2xl text-slate-600 md:text-3xl">
           {bi(mode, "Menyiapkan Peta 3D...", "Preparing 3D Map...")}
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-start gap-3 md:justify-center">
           {/* 3D Ocean Diorama Table */}
-          <div className="relative flex min-h-0 w-full max-w-6xl flex-1 items-center justify-center overflow-visible">
+          <div className="relative flex w-full max-w-6xl shrink-0 items-center justify-center overflow-visible md:min-h-0 md:flex-1">
             <div
-              className="relative aspect-[1000/560] h-full max-h-full max-w-full rounded-[32px] border-4 border-sky-300 border-b-[10px] border-b-sky-500/80 bg-gradient-to-b from-[#5EC4FA] via-[#8AD9FF] to-[#C2EBFF] shadow-2xl transition-transform duration-500"
+              className="relative aspect-[1000/620] w-full rounded-[24px] border-4 border-sky-300 border-b-[8px] border-b-sky-500/80 bg-gradient-to-b from-[#5EC4FA] via-[#8AD9FF] to-[#C2EBFF] shadow-2xl transition-transform duration-500 md:aspect-[1000/560] md:h-full md:max-h-full md:w-auto md:max-w-full md:rounded-[32px] md:border-b-[10px]"
               style={{
                 transform: selectedSubId
                   ? "perspective(1400px) rotateX(4deg)"
@@ -420,11 +420,11 @@ export default function Continent3DMapPage() {
                             onFocus={() => setHoveredSubId(sub.id)}
                             onBlur={() => setHoveredSubId(null)}
                             style={{ borderColor: style.border }}
-                            className="flex items-center gap-2 whitespace-nowrap rounded-full border-[3px] bg-white/95 px-3.5 py-1.5 text-sm font-extrabold text-slate-800 shadow-lg lg:text-base"
+                            className="flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 bg-white/95 px-2.5 py-1 text-xs font-extrabold text-slate-800 shadow-lg md:gap-2.5 md:border-[3px] md:px-4 md:py-2 md:text-lg lg:text-xl"
                           >
                             <span
                               style={{ backgroundColor: style.badgeBg }}
-                              className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold text-white"
+                              className="flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-extrabold text-white md:h-7 md:w-7 md:text-base"
                             >
                               {flags.length}
                             </span>
@@ -432,7 +432,7 @@ export default function Continent3DMapPage() {
                               {primaryLang(mode, sub.title.id, sub.title.en)}
                             </span>
                             {done && (
-                              <CheckBadgeStoryIcon className="h-5 w-5 shrink-0" />
+                              <CheckBadgeStoryIcon className="h-4 w-4 shrink-0 md:h-6 md:w-6" />
                             )}
                           </TvFocusableButton>
                         </div>
@@ -471,7 +471,7 @@ export default function Continent3DMapPage() {
                             {isActive && (
                               <span
                                 style={{ backgroundColor: borderColor }}
-                                className="mb-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-extrabold text-white shadow-md lg:text-sm"
+                                className="mb-1.5 whitespace-nowrap rounded-full px-3.5 py-1 text-base font-extrabold text-white shadow-md lg:text-lg"
                               >
                                 {primaryLang(mode, flag.name.id, flag.name.en)}
                               </span>
@@ -525,17 +525,17 @@ export default function Continent3DMapPage() {
                     );
                   }}
                   style={{ borderColor: selectedMeta.style.border }}
-                  className={`animate-pin-pop absolute ${spotlightCornerClass} z-30 flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-4 bg-white/95 p-3 shadow-2xl transition-transform hover:scale-105 lg:p-3.5`}
+                  className={`animate-pin-pop absolute ${spotlightCornerClass} z-30 flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-[3px] bg-white/95 p-2 shadow-2xl transition-transform hover:scale-105 md:gap-2 md:rounded-3xl md:border-4 md:p-3 lg:p-3.5`}
                 >
                   <FlagDisplay
                     iso2={activeFlag.iso2}
                     alt={bi(mode, activeFlag.name.id, activeFlag.name.en)}
                     waving
-                    className="h-[16vh] max-h-[145px] aspect-[4/3] rounded-xl shadow-sm"
+                    className="h-14 aspect-[4/3] rounded-lg shadow-sm md:h-[16vh] md:max-h-[145px] md:rounded-xl"
                   />
                   <span
                     style={{ backgroundColor: selectedMeta.style.badgeBg }}
-                    className="font-display max-w-[200px] truncate rounded-full px-3.5 py-0.5 text-sm font-bold text-white shadow-sm lg:text-base"
+                    className="font-display max-w-[120px] truncate rounded-full px-2.5 py-0.5 text-xs font-bold text-white shadow-sm md:max-w-[240px] md:px-4 md:py-1 md:text-lg lg:text-xl"
                   >
                     {primaryLang(mode, activeFlag.name.id, activeFlag.name.en)}
                   </span>
@@ -544,8 +544,8 @@ export default function Continent3DMapPage() {
 
               {/* Subtle Footnote Right Below the Compass Rose (overview mode only) */}
               {!selectedSubId && (
-                <div className="pointer-events-none absolute bottom-2.5 left-4 z-20 flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 text-xs font-extrabold text-sky-900 shadow-sm lg:text-sm">
-                  <PinStoryIcon className="h-4 w-4 shrink-0" />
+                <div className="pointer-events-none absolute bottom-2 left-2.5 z-20 flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1 text-[11px] font-extrabold text-sky-900 shadow-sm md:bottom-2.5 md:left-4 md:gap-2 md:px-4 md:py-1.5 md:text-base lg:text-lg">
+                  <PinStoryIcon className="h-4 w-4 shrink-0 md:h-5 md:w-5" />
                   <span>
                     {primaryLang(
                       mode,
@@ -558,36 +558,36 @@ export default function Continent3DMapPage() {
             </div>
           </div>
 
-          {/* Bottom Country Info Dock (updates dynamically for the clicked/focused country pin) */}
+          {/* Bottom Country Info Dock / Mobile Bottom Touch Sheet */}
           {selectedMeta && activeFlag && (
             <div
               key={activeFlag.iso2}
               style={{ borderColor: selectedMeta.style.border }}
-              className="flex w-full max-w-6xl shrink-0 items-center justify-between gap-4 rounded-3xl border-[3px] bg-white px-5 py-2.5 shadow-lg"
+              className="flex w-full max-w-6xl shrink-0 flex-col gap-3 rounded-[26px] border-[3px] bg-white p-4 shadow-lg md:flex-row md:items-center md:justify-between md:gap-4 md:rounded-3xl md:px-5 md:py-2.5"
             >
-              <div className="flex min-w-0 items-center gap-4">
+              <div className="flex min-w-0 items-center gap-3 md:gap-4">
                 <FlagDisplay
                   iso2={activeFlag.iso2}
                   alt={bi(mode, activeFlag.name.id, activeFlag.name.en)}
-                  className="h-14 aspect-[4/3] shrink-0 lg:h-16"
+                  className="h-12 aspect-[4/3] shrink-0 md:h-14 lg:h-16"
                 />
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-display text-xl font-bold text-slate-800 lg:text-2xl">
+                  <div className="flex flex-wrap items-center gap-1.5 md:gap-2.5">
+                    <span className="font-display text-xl font-bold text-slate-800 md:text-2xl lg:text-3xl">
                       {bi(mode, activeFlag.name.id, activeFlag.name.en)}
                     </span>
-                    <span className="rounded-full bg-[#EFF7FF] px-3 py-0.5 text-xs font-extrabold text-blue-700 lg:text-sm">
+                    <span className="rounded-full bg-[#EFF7FF] px-2.5 py-0.5 text-xs font-extrabold text-blue-700 md:px-3.5 md:py-1 md:text-base lg:text-lg">
                       {bi(mode, "Ibu Kota", "Capital")}:{" "}
                       {bi(mode, activeFlag.capital.id, activeFlag.capital.en)}
                     </span>
                     {exploredSet.has(activeFlag.iso2) && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700">
-                        <CheckBadgeStoryIcon className="h-4 w-4" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700 md:gap-1.5 md:px-3 md:py-1 md:text-base lg:text-lg">
+                        <CheckBadgeStoryIcon className="h-4 w-4 md:h-5 md:w-5" />
                         <span>{primaryLang(mode, "Dijelajahi", "Explored")}</span>
                       </span>
                     )}
                   </div>
-                  <p className="line-clamp-2 text-sm font-bold text-slate-600 lg:text-base">
+                  <p className="mt-1 line-clamp-2 text-sm font-bold text-slate-600 md:mt-0 md:text-base lg:text-lg">
                     {primaryLang(
                       mode,
                       activeFlag.mnemonic.id,
@@ -597,7 +597,7 @@ export default function Continent3DMapPage() {
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2.5">
+              <div className="grid w-full grid-cols-3 gap-2 md:flex md:w-auto md:shrink-0 md:items-center md:gap-2.5">
                 <TvFocusableButton
                   onClick={() =>
                     audioManager.speakBilingual(
@@ -606,9 +606,9 @@ export default function Continent3DMapPage() {
                       profile.ui_locale
                     )
                   }
-                  className="font-display flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2 text-base font-bold text-white shadow-sm lg:text-lg"
+                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-3 py-2.5 text-sm font-bold text-white shadow-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
                 >
-                  <SoundStoryIcon className="h-7 w-7" />
+                  <SoundStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
                   <span>{primaryLang(mode, "Suara", "Hear")}</span>
                 </TvFocusableButton>
 
@@ -620,9 +620,9 @@ export default function Continent3DMapPage() {
                       profile.ui_locale
                     )
                   }
-                  className="font-display flex items-center gap-2 rounded-full border-2 border-[#DBEAFE] bg-[#EFF7FF] px-4 py-2 text-base font-bold text-slate-800 shadow-sm lg:text-lg"
+                  className="font-display flex items-center justify-center gap-1.5 rounded-full border-2 border-[#DBEAFE] bg-[#EFF7FF] px-3 py-2.5 text-sm font-bold text-slate-800 shadow-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
                 >
-                  <BulbStoryIcon className="h-7 w-7" />
+                  <BulbStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
                   <span>{primaryLang(mode, "Cerita", "Story")}</span>
                 </TvFocusableButton>
 
@@ -635,9 +635,9 @@ export default function Continent3DMapPage() {
                       )}&flag=${encodeURIComponent(activeFlag.iso2)}`
                     );
                   }}
-                  className="font-display flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-base font-bold text-white shadow-sm lg:text-lg"
+                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-blue-600 px-3 py-2.5 text-sm font-bold text-white shadow-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
                 >
-                  <CompassStoryIcon className="h-7 w-7" />
+                  <CompassStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
                   <span>{primaryLang(mode, "Detail", "Details")}</span>
                 </TvFocusableButton>
               </div>

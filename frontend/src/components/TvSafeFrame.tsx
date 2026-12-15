@@ -1,17 +1,25 @@
 "use client";
 
 import React from "react";
+import { MobileBottomTabs } from "@/components/MobileBottomTabs";
 
 interface TvSafeFrameProps {
   children: React.ReactNode;
   className?: string;
+  /** Show floating 4-tab bottom navigation bar on Mobile Phone (< md). Defaults to false on focused gameplay/map pages. */
+  showMobileTabs?: boolean;
 }
 
 /**
- * 16:9 Android TV 30-inch Safe Frame with 5% overscan margin (px-[5vw] py-[4.5vh])
- * and Sky Storybook decorative clouds & warm sun backdrop.
+ * Multi-Device Sky Storybook Frame:
+ * - Mobile Phone (< 768px): Touch-first scrollable vertical container with optional bottom 4-tab bar.
+ * - Tablet Landscape & Android TV (>= 768px): 16:9 / 4:3 overscan-safe container (px-[4vw] py-[3vh]).
  */
-export function TvSafeFrame({ children, className = "" }: TvSafeFrameProps) {
+export function TvSafeFrame({
+  children,
+  className = "",
+  showMobileTabs = false,
+}: TvSafeFrameProps) {
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-gradient-to-b from-[#CBE7FF] via-[#E8F7FF] to-[#FFFBF2]">
       {/* Subtle Sky Storybook Sun & Clouds */}
@@ -30,12 +38,16 @@ export function TvSafeFrame({ children, className = "" }: TvSafeFrameProps) {
         <ellipse cx="380" cy="1010" rx="300" ry="85" fill="#FFFFFF" fillOpacity="0.55" />
       </svg>
 
-      {/* Overscan-safe TV container with graceful scroll fallback if a TV browser toolbar steals height */}
+      {/* Responsive main container: comfortable mobile padding + bottom tab clearance on < md, exact TV safe area on md+ */}
       <main
-        className={`relative z-10 flex h-full w-full flex-col gap-[2vh] overflow-y-auto px-[4vw] py-[3vh] ${className}`}
+        className={`relative z-10 flex h-full w-full flex-col gap-3 overflow-y-auto px-4 pt-3 md:gap-[2vh] md:px-[4vw] md:py-[3vh] ${
+          showMobileTabs ? "pb-24 md:pb-[3vh]" : "pb-4 md:pb-[3vh]"
+        } ${className}`}
       >
         {children}
       </main>
+
+      {showMobileTabs && <MobileBottomTabs />}
     </div>
   );
 }

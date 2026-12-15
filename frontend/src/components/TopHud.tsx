@@ -73,15 +73,16 @@ export function TopHud({
   const parentLabel = bi(mode, "Orang Tua", "Parents");
 
   return (
-    <header className="flex w-full shrink-0 items-center justify-between gap-4">
-      <div className="flex items-center gap-3">
+    <header className="flex w-full shrink-0 flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-4">
+      <div className="flex min-w-0 items-center gap-2 md:gap-3">
         {showBack && (
           <TvFocusableButton
             onClick={handleBack}
-            className="flex shrink-0 items-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-white py-2 pl-2.5 pr-5 text-lg font-extrabold text-slate-800 shadow-sm lg:text-xl"
+            aria-label={resolvedBackLabel}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm md:h-auto md:w-auto md:gap-2 md:py-2 md:pl-2.5 md:pr-5 md:text-lg md:font-extrabold md:text-slate-800 lg:text-xl"
           >
-            <BackArrowStoryIcon className="h-8 w-8" />
-            <span>{resolvedBackLabel}</span>
+            <BackArrowStoryIcon className="h-7 w-7 md:h-8 md:w-8" />
+            <span className="hidden md:inline">{resolvedBackLabel}</span>
           </TvFocusableButton>
         )}
 
@@ -93,9 +94,9 @@ export function TopHud({
             }}
             aria-label="Home"
             title="Home"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm lg:h-14 lg:w-14"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm md:h-12 md:w-12 lg:h-14 lg:w-14"
           >
-            <HomeStoryIcon className="h-8 w-8 lg:h-9 lg:w-9" />
+            <HomeStoryIcon className="h-6 w-6 md:h-8 md:w-8 lg:h-9 lg:w-9" />
           </TvFocusableButton>
         )}
 
@@ -103,10 +104,13 @@ export function TopHud({
           <TvFocusableButton
             onClick={() => openProfileModal()}
             aria-label="Child Profile"
-            className="flex items-center gap-3 rounded-full border-[3px] border-[#DBEAFE] bg-white py-1.5 pl-2 pr-5 shadow-sm"
+            className="flex min-w-0 items-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-white py-1 pl-1.5 pr-3 shadow-sm md:gap-3 md:py-1.5 md:pl-2 md:pr-5"
           >
-            <ChildAvatarIcon gender={profile.gender} className="h-11 w-11" />
-            <span className="text-lg font-extrabold text-slate-800 lg:text-xl">
+            <ChildAvatarIcon
+              gender={profile.gender}
+              className="h-8 w-8 shrink-0 md:h-11 md:w-11"
+            />
+            <span className="truncate text-sm font-extrabold text-slate-800 md:text-lg lg:text-xl">
               {profile.profile_completed && profile.nickname
                 ? `${profile.nickname} • ${profile.age_years} ${ageUnit}`
                 : bi(mode, "Anak", "Child")}
@@ -115,22 +119,28 @@ export function TopHud({
         )}
 
         {title && (
-          <div className="flex items-center gap-3">
-            {titleIcon}
-            <h1 className="font-display text-2xl font-bold text-slate-800 lg:text-3xl">
+          <div className="flex min-w-0 items-center gap-2 md:gap-3">
+            {titleIcon && (
+              <span className="hidden shrink-0 sm:inline-flex">{titleIcon}</span>
+            )}
+            <h1 className="font-display truncate text-lg font-bold text-slate-800 md:text-2xl lg:text-3xl">
               {title}
             </h1>
           </div>
         )}
       </div>
 
-      {centerSlot && <div className="flex items-center">{centerSlot}</div>}
+      {centerSlot && (
+        <div className="order-last flex w-full items-center justify-center md:order-none md:w-auto">
+          {centerSlot}
+        </div>
+      )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-1.5 md:gap-3">
         {/* Star Counter Pill */}
-        <div className="flex items-center gap-2 rounded-full border-[3px] border-amber-400 bg-white py-1.5 pl-3 pr-5 shadow-sm">
-          <StarStoryIcon className="h-8 w-8" />
-          <span className="text-lg font-extrabold text-slate-800 lg:text-xl">
+        <div className="flex items-center gap-1.5 rounded-full border-[2.5px] border-amber-400 bg-white py-1 pl-2 pr-3 shadow-sm md:gap-2 md:border-[3px] md:py-1.5 md:pl-3 md:pr-5">
+          <StarStoryIcon className="h-5 w-5 md:h-8 md:w-8" />
+          <span className="text-sm font-extrabold text-slate-800 md:text-lg lg:text-xl">
             {profile.total_stars}
           </span>
         </div>
@@ -139,9 +149,9 @@ export function TopHud({
         <TvFocusableButton
           onClick={cycleAudioMode}
           aria-label="Switch language"
-          className="flex items-center gap-2 rounded-full border-[3px] border-blue-600 bg-white py-1.5 pl-2.5 pr-4 text-lg font-extrabold text-blue-600 shadow-sm lg:text-xl"
+          className="flex items-center gap-1.5 rounded-full border-[2.5px] border-blue-600 bg-white py-1 px-2.5 text-xs font-extrabold text-blue-600 shadow-sm md:gap-2 md:border-[3px] md:py-1.5 md:pl-2.5 md:pr-4 md:text-lg lg:text-xl"
         >
-          <GlobeStoryIcon className="h-8 w-8" />
+          <GlobeStoryIcon className="hidden h-8 w-8 md:block" />
           <span>{langLabel}</span>
         </TvFocusableButton>
 
@@ -149,16 +159,16 @@ export function TopHud({
         <TvFocusableButton
           onClick={toggleMute}
           aria-label="Audio mute"
-          className="flex h-13 w-13 items-center justify-center rounded-full border-[3px] border-[#DBEAFE] bg-white shadow-sm"
+          className="flex h-9 w-9 items-center justify-center rounded-full border-[2.5px] border-[#DBEAFE] bg-white shadow-sm md:h-13 md:w-13 md:border-[3px]"
         >
-          <SoundStoryIcon className="h-9 w-9" muted={muted} />
+          <SoundStoryIcon className="h-6 w-6 md:h-9 md:w-9" muted={muted} />
         </TvFocusableButton>
 
-        {/* Parent Lock (Parental Gate) */}
+        {/* Parent Lock (shown in TopHud on Tablet/TV; on Mobile it lives in MobileBottomTabs!) */}
         {showParentLock && (
           <TvFocusableButton
             onClick={() => router.push("/tv/parent")}
-            className="flex items-center gap-2 rounded-full border-2 border-slate-300 bg-white py-1.5 pl-3 pr-4 text-base font-bold text-slate-600 shadow-sm lg:text-lg"
+            className="hidden items-center gap-2 rounded-full border-2 border-slate-300 bg-white py-1.5 pl-3 pr-4 text-base font-bold text-slate-600 shadow-sm md:flex lg:text-lg"
           >
             <LockStoryIcon className="h-7 w-7" />
             <span>{parentLabel}</span>

@@ -275,44 +275,44 @@ export default function ParentTvPage() {
   };
 
   return (
-    <TvSafeFrame>
+    <TvSafeFrame showMobileTabs>
       <TopHud
         showBack
         onBack={handleBack}
-        titleIcon={<LockStoryIcon className="h-9 w-9" />}
+        titleIcon={<LockStoryIcon className="h-8 w-8 md:h-9 md:w-9" />}
         title={bi(mode, "Area Orang Tua", "Parents Area")}
         showParentLock={false}
       />
 
       {!gateUnlocked ? (
-        /* Step 1: TV Parental Gate */
+        /* Step 1: Parental Gate (Touch + TV Remote) */
         <div className="flex flex-1 items-center justify-center">
-          <div className="flex max-w-3xl flex-col items-center gap-6 rounded-[36px] border-4 border-[#DBEAFE] bg-white p-10 text-center shadow-lg">
-            <span className="rounded-full bg-[#EFF7FF] px-5 py-1.5 text-base font-extrabold text-blue-600">
+          <div className="flex w-full max-w-3xl flex-col items-center gap-4 rounded-[28px] border-4 border-[#DBEAFE] bg-white p-6 text-center shadow-lg md:gap-6 md:rounded-[36px] md:p-10">
+            <span className="rounded-full bg-[#EFF7FF] px-4 py-1 text-xs font-extrabold text-blue-600 md:px-5 md:py-1.5 md:text-base">
               {bi(mode, "GERBANG ORANG TUA", "PARENTS ONLY")}
             </span>
-            <h2 className="font-display text-4xl font-bold text-slate-800 lg:text-5xl">
+            <h2 className="font-display text-3xl font-bold text-slate-800 md:text-4xl lg:text-5xl">
               {primaryLang(mode, "Khusus Orang Tua", "Parents Only")}
             </h2>
-            <p className="text-xl font-bold text-slate-600">
+            <p className="text-sm font-bold text-slate-600 md:text-xl">
               {primaryLang(
                 mode,
-                "Jawab soal berikut memakai remote untuk membuka pengaturan & pairing QR (tanpa suara).",
-                "Answer using the TV remote to open settings & QR pairing (silent check)."
+                "Jawab soal berikut untuk membuka pengaturan & pairing QR (tanpa suara).",
+                "Answer this quick math question to open settings & QR pairing (silent check)."
               )}
             </p>
 
-            <div className="font-display min-w-[260px] rounded-3xl border-[3px] border-amber-400 bg-[#FFFBF2] px-12 py-5 text-5xl font-bold text-slate-800 lg:text-6xl">
+            <div className="font-display min-w-[200px] rounded-3xl border-[3px] border-amber-400 bg-[#FFFBF2] px-8 py-4 text-4xl font-bold text-slate-800 md:min-w-[260px] md:px-12 md:py-5 md:text-5xl lg:text-6xl">
               {challenge ? challenge.expression : "..."}
             </div>
 
-            <div className="flex items-center gap-5">
+            <div className="flex flex-wrap items-center justify-center gap-3 md:gap-5">
               {(challenge?.options ?? []).map((num, idx) => (
                 <TvFocusableButton
                   key={`${challenge?.expression}-${num}`}
                   defaultFocus={idx === 0}
                   onClick={() => handleGateAnswer(num)}
-                  className="font-display rounded-2xl border-[3px] border-[#DBEAFE] bg-[#EFF7FF] px-9 py-4 text-4xl font-bold text-slate-800"
+                  className="font-display rounded-2xl border-[3px] border-[#DBEAFE] bg-[#EFF7FF] px-7 py-3 text-3xl font-bold text-slate-800 md:px-9 md:py-4 md:text-4xl"
                 >
                   {num}
                 </TvFocusableButton>
@@ -320,7 +320,7 @@ export default function ParentTvPage() {
             </div>
 
             {gateError && (
-              <p className="text-lg font-extrabold text-rose-500">
+              <p className="text-sm font-extrabold text-rose-500 md:text-lg">
                 {primaryLang(
                   mode,
                   "Jawaban belum tepat — soal baru dibuat, coba lagi ya!",
@@ -332,9 +332,9 @@ export default function ParentTvPage() {
         </div>
       ) : (
         /* Step 2: Unlocked Parent Settings + Reset Controls + Live TV QR Pairing */
-        <div className="grid min-h-0 flex-1 grid-cols-2 gap-6">
-          {/* Left: Child Settings + Reset Progress */}
-          <div className="flex flex-col justify-between gap-4 overflow-y-auto rounded-[32px] border-4 border-[#DBEAFE] bg-white p-6 shadow-md lg:p-7">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+          {/* Left / Top: Child Settings + Reset Progress */}
+          <div className="flex flex-col justify-between gap-4 rounded-[26px] border-4 border-[#DBEAFE] bg-white p-4 shadow-md md:overflow-y-auto md:rounded-[32px] md:p-6 lg:p-7">
             <div className="space-y-4">
               {/* Age Group */}
               <div className="space-y-1.5">
@@ -566,44 +566,44 @@ export default function ParentTvPage() {
             </div>
           </div>
 
-          {/* Right: Live QR Device Pairing */}
-          <div className="flex flex-col items-center justify-center gap-5 rounded-[32px] border-4 border-blue-600 bg-white p-7 text-center shadow-md">
-            <span className="rounded-full bg-emerald-500 px-5 py-1.5 text-sm font-extrabold text-white">
+          {/* Right / Bottom: Live QR Device Pairing */}
+          <div className="flex flex-col items-center justify-center gap-4 rounded-[26px] border-4 border-blue-600 bg-white p-5 text-center shadow-md md:gap-5 md:rounded-[32px] md:p-7">
+            <span className="rounded-full bg-emerald-500 px-4 py-1 text-xs font-extrabold text-white md:px-5 md:py-1.5 md:text-sm">
               {bi(mode, "HUBUNGKAN HP ORANG TUA", "PAIR PARENT PHONE")}
             </span>
-            <h2 className="font-display text-3xl font-bold text-slate-800 lg:text-4xl">
+            <h2 className="font-display text-2xl font-bold text-slate-800 md:text-3xl lg:text-4xl">
               {primaryLang(mode, "Scan QR dari HP Orang Tua", "Scan QR with Your Phone")}
             </h2>
 
             {pairedEmail ? (
-              <div className="flex flex-col items-center gap-3 rounded-3xl bg-emerald-50 p-8 text-emerald-700">
-                <CheckBadgeStoryIcon className="h-16 w-16" />
-                <div className="font-display text-3xl font-bold">
+              <div className="flex flex-col items-center gap-3 rounded-3xl bg-emerald-50 p-6 text-emerald-700 md:p-8">
+                <CheckBadgeStoryIcon className="h-14 w-14 md:h-16 md:w-16" />
+                <div className="font-display text-2xl font-bold md:text-3xl">
                   {primaryLang(mode, "TV Berhasil Terhubung!", "TV Paired Successfully!")}
                 </div>
-                <div className="text-xl font-bold">{pairedEmail}</div>
+                <div className="text-base font-bold md:text-xl">{pairedEmail}</div>
               </div>
             ) : deviceData ? (
               <>
-                <div className="flex items-center gap-7">
-                  <div className="rounded-3xl border-4 border-slate-800 bg-white p-4">
+                <div className="flex flex-col items-center gap-4 sm:flex-row md:gap-7">
+                  <div className="rounded-3xl border-4 border-slate-800 bg-white p-3.5 md:p-4">
                     <QRCodeSVG
                       value={deviceData.verification_uri_complete}
-                      size={170}
+                      size={150}
                       level="M"
                     />
                   </div>
-                  <div className="space-y-2 text-left">
-                    <div className="text-lg font-extrabold text-slate-500">
+                  <div className="space-y-2 text-center sm:text-left">
+                    <div className="text-sm font-extrabold text-slate-500 md:text-lg">
                       {primaryLang(mode, "Kode Pairing TV:", "TV Pairing Code:")}
                     </div>
-                    <div className="font-display rounded-2xl border-[3px] border-blue-600 bg-[#EFF7FF] px-6 py-3 text-4xl font-bold tracking-wider text-blue-600">
+                    <div className="font-display rounded-2xl border-[3px] border-blue-600 bg-[#EFF7FF] px-5 py-2.5 text-3xl font-bold tracking-wider text-blue-600 md:px-6 md:py-3 md:text-4xl">
                       {deviceData.user_code}
                     </div>
-                    <div className="text-base font-extrabold text-slate-700">
+                    <div className="break-all text-xs font-extrabold text-slate-700 md:text-base">
                       {deviceData.verification_uri}
                     </div>
-                    <div className="text-sm font-bold text-slate-500">
+                    <div className="text-xs font-bold text-slate-500 md:text-sm">
                       {primaryLang(
                         mode,
                         "Berlaku 10 menit • Menunggu scan...",
