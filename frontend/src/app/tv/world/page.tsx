@@ -5,11 +5,7 @@ import { useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
 import { FlagDisplay } from "@/components/FlagDisplay";
-import {
-  ContinentStoryIcon,
-  PassportStoryIcon,
-  PlaneStoryIcon,
-} from "@/components/StoryIcons";
+import { ContinentStoryIcon } from "@/components/StoryIcons";
 import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
 import { api } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
@@ -18,14 +14,14 @@ import type { ContinentSummary } from "@/types/api";
 
 export default function TvWorldMapPage() {
   const router = useRouter();
-  const { profile, profileModalOpen } = useProfile();
+  const { profile, profileModalOpen, starsModalOpen } = useProfile();
   const mode = profile.audio_mode;
 
   const [continents, setContinents] = useState<ContinentSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   useTvSpatialNavigation({
-    enabled: !profileModalOpen,
+    enabled: !profileModalOpen && !starsModalOpen,
     onBack: () => router.push("/tv"),
   });
 
@@ -37,8 +33,6 @@ export default function TvWorldMapPage() {
       .finally(() => setLoading(false));
   }, [profile.id]);
 
-  const totalMastered = continents.reduce((sum, c) => sum + c.mastered_count, 0);
-
   return (
     <TvSafeFrame showMobileTabs>
       <TopHud
@@ -48,66 +42,13 @@ export default function TvWorldMapPage() {
         showParentLock
       />
 
-      {/* Quick Action Strip: Pesawat Petualang & Paspor */}
-      <div className="grid shrink-0 grid-cols-2 gap-3 md:gap-5">
-        <TvFocusableButton
-          onClick={() => router.push("/tv/daily-review")}
-          className="flex flex-col items-start justify-between gap-2 rounded-2xl bg-orange-500 p-3.5 text-left text-white shadow-md md:flex-row md:items-center md:rounded-3xl md:px-7 md:py-4"
-        >
-          <div className="flex items-center gap-2.5 md:gap-4">
-            <PlaneStoryIcon className="h-10 w-10 shrink-0 md:h-14 md:w-14" />
-            <div>
-              <div className="font-display text-base font-bold leading-tight md:text-2xl lg:text-3xl">
-                {primaryLang(mode, "Pesawat Petualang", "Adventure Plane")}
-              </div>
-              <div className="text-xs font-bold text-orange-100 md:text-base lg:text-lg">
-                <span className="md:hidden">
-                  {primaryLang(mode, "5 Soal Harian", "5 Daily Quizzes")}
-                </span>
-                <span className="hidden md:inline">
-                  {bi(mode, "Latihan Harian", "Daily Review")}
-                </span>
-              </div>
-            </div>
-          </div>
-          <span className="hidden rounded-full bg-white/25 px-4 py-1.5 text-base font-extrabold md:inline-block lg:text-lg">
-            {bi(mode, "5 Soal Seru!", "5 Fun Quizzes!")}
-          </span>
-        </TvFocusableButton>
-
-        <TvFocusableButton
-          onClick={() => router.push("/tv/passport")}
-          className="flex flex-col items-start justify-between gap-2 rounded-2xl bg-blue-600 p-3.5 text-left text-white shadow-md md:flex-row md:items-center md:rounded-3xl md:px-7 md:py-4"
-        >
-          <div className="flex items-center gap-2.5 md:gap-4">
-            <PassportStoryIcon className="h-10 w-10 shrink-0 md:h-14 md:w-14" />
-            <div>
-              <div className="font-display text-base font-bold leading-tight md:text-2xl lg:text-3xl">
-                {primaryLang(mode, "Paspor Dunia", "World Passport")}
-              </div>
-              <div className="text-xs font-bold text-blue-100 md:text-base lg:text-lg">
-                <span className="md:hidden">
-                  {totalMastered} / 195 {primaryLang(mode, "Stempel", "Stamps")}
-                </span>
-                <span className="hidden md:inline">
-                  {bi(mode, "Koleksi Stempel Bendera", "Flag Stamp Collection")}
-                </span>
-              </div>
-            </div>
-          </div>
-          <span className="hidden rounded-full bg-white/25 px-4 py-1.5 text-base font-extrabold md:inline-block lg:text-lg">
-            {totalMastered} / 195 {primaryLang(mode, "Stempel", "Stamps")}
-          </span>
-        </TvFocusableButton>
-      </div>
-
-      {/* 2x3 Mobile Grid / 3x2 Tablet & Android TV Grid of 6 Continents */}
+      {/* Spacious Full-Focus 6 Continents Grid (2x3 on Mobile, 3x2 on Tablet & Android TV) */}
       {loading ? (
         <div className="flex flex-1 items-center justify-center font-display text-2xl text-slate-600 md:text-3xl">
           {bi(mode, "Memuat Peta Dunia...", "Loading World Map...")}
         </div>
       ) : (
-        <div className="grid flex-1 grid-cols-2 gap-3 md:grid-cols-3 md:grid-rows-2 md:gap-5">
+        <div className="grid flex-1 grid-cols-2 gap-3 md:grid-cols-3 md:grid-rows-2 md:gap-6">
           {continents.map((c, idx) => {
             const pct =
               c.total_flags > 0
@@ -119,44 +60,44 @@ export default function TvWorldMapPage() {
                 key={c.slug}
                 defaultFocus={idx === 0}
                 onClick={() => router.push(`/tv/continent/${c.slug}`)}
-                className="flex flex-col justify-between gap-2.5 rounded-2xl border-[3px] border-[#DBEAFE] bg-white p-3.5 text-left shadow-sm md:gap-0 md:rounded-3xl md:p-6"
+                className="flex flex-col justify-between gap-2.5 rounded-2xl border-[3px] border-[#DBEAFE] bg-white p-4 text-left shadow-sm md:gap-0 md:rounded-[32px] md:p-7"
               >
                 <div className="flex items-start justify-between gap-1.5 md:gap-2">
                   <div className="min-w-0">
-                    <div className="font-display truncate text-base font-bold text-slate-800 md:text-2xl lg:text-3xl">
+                    <div className="font-display truncate text-base font-bold text-slate-800 md:text-3xl lg:text-4xl">
                       {primaryLang(mode, c.name.id, c.name.en)}
                     </div>
                     {subName && (
-                      <div className="hidden text-base font-bold text-slate-500 md:block lg:text-lg">
+                      <div className="hidden text-lg font-bold text-slate-500 md:block lg:text-xl">
                         {subName}
                       </div>
                     )}
                   </div>
                   <ContinentStoryIcon
                     slug={c.slug}
-                    className="h-8 w-8 shrink-0 md:h-11 md:w-11"
+                    className="h-9 w-9 shrink-0 md:h-14 md:w-14"
                   />
                 </div>
 
-                <div className="flex items-center gap-2 py-0.5 md:gap-3 md:py-1">
+                <div className="flex items-center gap-2 py-1 md:gap-3.5 md:py-2">
                   {c.preview_iso2.slice(0, 3).map((iso, fIdx) => (
                     <FlagDisplay
                       key={iso}
                       iso2={iso}
                       alt={iso}
-                      className={`h-11 w-[62px] sm:h-12 sm:w-16 md:h-12 md:w-18 lg:h-14 lg:w-20 ${
+                      className={`h-11 w-[62px] sm:h-13 sm:w-18 md:h-16 md:w-22 lg:h-20 lg:w-28 ${
                         fIdx === 2 ? "hidden sm:block" : ""
                       }`}
                     />
                   ))}
                 </div>
 
-                <div className="space-y-1.5">
-                  <div className="text-xs font-extrabold text-slate-700 md:text-base lg:text-lg">
+                <div className="space-y-1.5 md:space-y-2">
+                  <div className="text-xs font-extrabold text-slate-700 md:text-lg lg:text-xl">
                     {c.mastered_count} / {c.total_flags}{" "}
                     {primaryLang(mode, "Bendera", "Flags")}
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 md:h-3.5">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 md:h-4">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{

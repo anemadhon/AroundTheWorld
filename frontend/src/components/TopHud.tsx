@@ -40,7 +40,7 @@ export function TopHud({
   centerSlot,
 }: TopHudProps) {
   const router = useRouter();
-  const { profile, cycleAudioMode, openProfileModal } = useProfile();
+  const { profile, cycleAudioMode, openProfileModal, openStarsModal } = useProfile();
   const [muted, setMuted] = React.useState(false);
 
   const displayHomeIcon = showHomeIcon ?? showBack;
@@ -137,13 +137,18 @@ export function TopHud({
       )}
 
       <div className="flex shrink-0 items-center gap-1.5 md:gap-3">
-        {/* Star Counter Pill */}
-        <div className="flex items-center gap-1.5 rounded-full border-[2.5px] border-amber-400 bg-white py-1 pl-2 pr-3 shadow-sm md:gap-2 md:border-[3px] md:py-1.5 md:pl-3 md:pr-5">
-          <StarStoryIcon className="h-5 w-5 md:h-8 md:w-8" />
-          <span className="text-sm font-extrabold text-slate-800 md:text-lg lg:text-xl">
+        {/* Interactive Star Counter Button (Tablet & Android TV; on Mobile stars live in bottom tab bar) */}
+        <TvFocusableButton
+          onClick={openStarsModal}
+          aria-label={bi(mode, "Bintang & Paspor Dunia", "Stars & World Passport")}
+          title={bi(mode, "Bintang & Paspor Dunia", "Stars & World Passport")}
+          className="hidden items-center gap-2 rounded-full border-[3px] border-amber-400 bg-white py-1.5 pl-3 pr-5 shadow-sm md:flex"
+        >
+          <StarStoryIcon className="h-8 w-8" />
+          <span className="text-lg font-extrabold text-slate-800 lg:text-xl">
             {profile.total_stars}
           </span>
-        </div>
+        </TvFocusableButton>
 
         {/* Bilingual Mode Quick Switch */}
         <TvFocusableButton

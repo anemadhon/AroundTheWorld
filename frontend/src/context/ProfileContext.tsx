@@ -15,6 +15,7 @@ import {
   setActiveChildId,
 } from "@/lib/api";
 import { ChildProfileModal } from "@/components/ChildProfileModal";
+import { StarsPassportModal } from "@/components/StarsPassportModal";
 import { audioManager } from "@/lib/audio";
 import type { AudioMode, ChildProfile, Gender } from "@/types/api";
 
@@ -50,6 +51,9 @@ interface ProfileContextValue {
   profileModalOpen: boolean;
   openProfileModal: (onAfterSave?: (saved: ChildProfile) => void) => void;
   closeProfileModal: () => void;
+  starsModalOpen: boolean;
+  openStarsModal: () => void;
+  closeStarsModal: () => void;
 }
 
 const FALLBACK_PROFILE: ChildProfile = {
@@ -83,6 +87,9 @@ const ProfileContext = createContext<ProfileContextValue>({
   profileModalOpen: false,
   openProfileModal: () => {},
   closeProfileModal: () => {},
+  starsModalOpen: false,
+  openStarsModal: () => {},
+  closeStarsModal: () => {},
 });
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
@@ -90,6 +97,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [allProfiles, setAllProfiles] = useState<ChildProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [starsModalOpen, setStarsModalOpen] = useState(false);
   const afterSaveRef = useRef<((saved: ChildProfile) => void) | null>(null);
 
   const refreshProfile = useCallback(async () => {
@@ -236,6 +244,15 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     cb?.(saved);
   }, []);
 
+  const openStarsModal = useCallback(() => {
+    audioManager.playSfx("pop");
+    setStarsModalOpen(true);
+  }, []);
+
+  const closeStarsModal = useCallback(() => {
+    setStarsModalOpen(false);
+  }, []);
+
   return (
     <ProfileContext.Provider
       value={{
@@ -252,6 +269,9 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         profileModalOpen,
         openProfileModal,
         closeProfileModal,
+        starsModalOpen,
+        openStarsModal,
+        closeStarsModal,
       }}
     >
       {children}
@@ -261,6 +281,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
           onComplete={handleModalSaved}
         />
       )}
+      {starsModalOpen && <StarsPassportModal onClose={closeStarsModal} />}
     </ProfileContext.Provider>
   );
 }

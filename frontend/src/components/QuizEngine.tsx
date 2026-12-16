@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
 import { FlagDisplay } from "@/components/FlagDisplay";
+import { ExploreFirstCard } from "@/components/ExploreFirstCard";
 import {
   BackArrowStoryIcon,
-  CompassStoryIcon,
   MedalStampStoryIcon,
   PassportStoryIcon,
   PlaneStoryIcon,
@@ -82,9 +82,9 @@ export function QuizEngine({
           ? ({ type: "continent", continent_slug: continentSlug } as const)
           : ({ type: "level", level_id: levelId || "asia-southeast" } as const);
 
-    const sess = await api.startSession(mode, scope);
+    const sess = await api.startSession(mode, scope, profile.id);
     setSession(sess);
-  }, [mode, levelId, continentSlug]);
+  }, [mode, levelId, continentSlug, profile.id]);
 
   useEffect(() => {
     loadSession().catch(() => {});
@@ -226,8 +226,9 @@ export function QuizEngine({
     },
   });
 
-  const totalQ = session?.questions.length || 5;
-  const pct = Math.round(((qIndex + (finished ? 1 : 0)) / totalQ) * 100);
+  const hasQuestions = (session?.questions.length ?? 0) > 0;
+  const totalQ = session?.questions.length ?? 0;
+  const pct = totalQ > 0 ? Math.round(((qIndex + (finished ? 1 : 0)) / totalQ) * 100) : 0;
   const showHint = wrongPicks.length >= 2;
   const isGrid2x2 = session?.layout_hint === "grid_2x2";
 
@@ -238,7 +239,7 @@ export function QuizEngine({
         onBack={handleBack}
         showParentLock={false}
         centerSlot={
-          totalQ > 0 ? (
+          hasQuestions ? (
             <div className="flex w-full items-center gap-2.5 rounded-full border-2 border-[#DBEAFE] bg-white py-1 pl-2 pr-4 shadow-sm md:w-auto md:gap-3 md:border-[3px] md:py-1.5 md:pl-3 md:pr-6">
               <PlaneStoryIcon className="h-7 w-7 shrink-0 md:h-10 md:w-10" />
               <span className="font-display shrink-0 text-sm font-bold text-blue-600 md:text-xl lg:text-2xl">
@@ -262,42 +263,21 @@ export function QuizEngine({
         </div>
       ) : session.questions.length === 0 ? (
         /* Empty state: child hasn't explored any flag in this continent yet */
-        <div className="flex flex-1 items-center justify-center">
-          <div className="flex max-w-3xl flex-col items-center gap-5 rounded-[36px] border-4 border-[#DBEAFE] bg-white p-10 text-center shadow-lg">
-            <CompassStoryIcon className="h-24 w-24" />
-            <h2 className="font-display text-4xl font-bold text-slate-800 lg:text-5xl">
-              {bi(langMode, "Yuk Jelajah Bendera Dulu!", "Explore Flags First!")}
-            </h2>
-            <p className="text-xl font-extrabold text-slate-600 lg:text-2xl">
-              {primaryLang(
-                langMode,
-                "Soal Tebak Bendera diambil dari negara-negara yang sudah kamu jelajahi. Makin banyak negara yang dijelajahi, makin banyak pilihan kuisnya!",
-                "Guess the Flag uses countries you have already explored. The more flags you explore, the more choices unlock!"
-              )}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-3 md:gap-4">
-              <TvFocusableButton
-                defaultFocus
-                onClick={() =>
-                  router.push(
-                    continentSlug ? `/tv/map/${continentSlug}` : "/tv/world"
-                  )
-                }
-                className="font-display flex items-center gap-2.5 rounded-full bg-blue-600 px-6 py-3 text-lg font-bold text-white shadow-lg md:gap-3 md:px-9 md:py-4 md:text-2xl"
-              >
-                <CompassStoryIcon className="h-7 w-7 md:h-9 md:w-9" />
-                <span>{bi(langMode, "Mulai Jelajah", "Start Exploring")}</span>
-              </TvFocusableButton>
-              <TvFocusableButton
-                onClick={handleBack}
-                className="font-display flex items-center gap-2.5 rounded-full border-[3px] border-[#DBEAFE] bg-white px-6 py-3 text-lg font-bold text-slate-800 shadow-sm md:gap-3 md:px-8 md:py-4 md:text-2xl"
-              >
-                <BackArrowStoryIcon className="h-7 w-7 md:h-8 md:w-8" />
-                <span>{bi(langMode, "Kembali", "Back")}</span>
-              </TvFocusableButton>
-            </div>
-          </div>
-        </div>
+        <ExploreFirstCard
+          mode={langMode}
+          title={bi(langMode, "Yuk Jelajah Bendera Dulu!", "Explore Flags First!")}
+          description={primaryLang(
+            langMode,
+            "Soal Tebak Bendera diambil dari negara-negara yang sudah kamu jelajahi di Peta 3D. Makin banyak negara yang dijelajahi, makin banyak pilihan kuisnya!",
+            "Guess the Flag uses countries you have already explored on the 3D Map. The more flags you explore, the more choices unlock!"
+          )}
+          onExplore={() =>
+            router.push(
+              continentSlug ? `/tv/map/${continentSlug}` : "/tv/world"
+            )
+          }
+          onBack={handleBack}
+        />
       ) : finished ? (
         /* Celebration Summary Screen */
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">

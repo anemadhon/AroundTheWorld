@@ -22,11 +22,11 @@ const FEATURED_FLAGS = [
 
 export default function TvHomePage() {
   const router = useRouter();
-  const { profile, profileModalOpen, openProfileModal } = useProfile();
+  const { profile, profileModalOpen, starsModalOpen, openProfileModal } = useProfile();
   const mode = profile.audio_mode;
 
   useTvSpatialNavigation({
-    enabled: !profileModalOpen,
+    enabled: !profileModalOpen && !starsModalOpen,
   });
 
   // Pre-warm the personalized "Ayo keliling dunia, [Nama]!" greeting so clicking Play is 0ms instant
@@ -114,15 +114,6 @@ export default function TvHomePage() {
           <PlayStoryIcon className="h-9 w-9 md:h-10 md:w-10 lg:h-12 lg:w-12" />
           <span>{bi(mode, "Ayo Main!", "Let's Play!")}</span>
         </TvFocusableButton>
-
-        {/* Mobile Quick Profile Switch Pill */}
-        <button
-          type="button"
-          onClick={() => openProfileModal()}
-          className="rounded-full border-2 border-[#DBEAFE] bg-white px-6 py-2.5 text-sm font-extrabold text-blue-600 shadow-sm active:scale-95 md:hidden"
-        >
-          {bi(mode, "Ganti Profil Anak", "Switch Child Profile")}
-        </button>
 
         {/* TV Remote Hint (hidden on touch mobile) */}
         <p className="hidden text-base font-bold text-slate-500 md:block lg:text-xl">

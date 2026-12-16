@@ -61,8 +61,8 @@ export default function ExploreContinentBySubregionPage() {
   useEffect(() => {
     if (!params.slug) return;
     Promise.all([
-      api.getContinentLevels(params.slug),
-      api.getFlagsByContinent(params.slug),
+      api.getContinentLevels(params.slug, profile.id),
+      api.getFlagsByContinent(params.slug, profile.id),
     ])
       .then(([subs, flags]) => {
         setSubregions(subs);
@@ -160,7 +160,7 @@ export default function ExploreContinentBySubregionPage() {
       next.add(current.iso2);
       return next;
     });
-    api.exploreFlag(current.iso2).catch(() => {});
+    api.exploreFlag(current.iso2, profile.id).catch(() => {});
 
     // Silently prefetch current flag's full story + next flag's name for 0ms instant audio
     audioManager.prefetchFlagStory(current, profile.audio_mode);

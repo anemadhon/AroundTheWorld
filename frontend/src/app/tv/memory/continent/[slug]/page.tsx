@@ -5,9 +5,9 @@ import { useParams, useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
 import { FlagDisplay } from "@/components/FlagDisplay";
+import { ExploreFirstCard } from "@/components/ExploreFirstCard";
 import {
   BackArrowStoryIcon,
-  CompassStoryIcon,
   GlobeStoryIcon,
   MemoryCardsStoryIcon,
   ReplayStoryIcon,
@@ -61,7 +61,7 @@ export default function ContinentMemoryMatchPage() {
     if (!params.slug) return;
     if (!silent) setLoading(true);
     try {
-      const list = await api.getFlagsByContinent(params.slug);
+      const list = await api.getFlagsByContinent(params.slug, profile.id);
       // Only use flags that the child has already explored (mastery_level >= 1)
       const explored = list.filter((f) => f.mastery_level >= 1);
       setExploredCount(explored.length);
@@ -217,42 +217,21 @@ export default function ContinentMemoryMatchPage() {
           {bi(mode, "Menyiapkan Kartu Memori...", "Preparing Memory Match...")}
         </div>
       ) : exploredCount < 2 ? (
-        <div className="flex flex-1 items-center justify-center">
-          <div className="flex max-w-3xl flex-col items-center gap-5 rounded-[36px] border-4 border-[#DBEAFE] bg-white p-10 text-center shadow-lg">
-            <CompassStoryIcon className="h-24 w-24" />
-            <h2 className="font-display text-4xl font-bold text-slate-800 lg:text-5xl">
-              {bi(
-                mode,
-                "Yuk Jelajah Minimal 2 Bendera!",
-                "Explore at Least 2 Flags First!"
-              )}
-            </h2>
-            <p className="text-xl font-extrabold text-slate-600 lg:text-2xl">
-              {primaryLang(
-                mode,
-                `Kartu Memori mengambil bendera yang sudah kamu jelajahi (saat ini ${exploredCount}/2). Jelajahi dulu ya!`,
-                `Memory Match uses flags you have explored (currently ${exploredCount}/2). Let's explore first!`
-              )}
-            </p>
-            <div className="mt-2 flex items-center gap-4">
-              <TvFocusableButton
-                defaultFocus
-                onClick={() => router.push(`/tv/map/${params.slug}`)}
-                className="font-display flex items-center gap-3 rounded-full bg-blue-600 px-9 py-4 text-2xl font-bold text-white shadow-lg"
-              >
-                <CompassStoryIcon className="h-9 w-9" />
-                <span>{bi(mode, "Mulai Jelajah", "Start Exploring")}</span>
-              </TvFocusableButton>
-              <TvFocusableButton
-                onClick={handleBack}
-                className="font-display flex items-center gap-3 rounded-full border-[3px] border-[#DBEAFE] bg-white px-8 py-4 text-2xl font-bold text-slate-800 shadow-sm"
-              >
-                <BackArrowStoryIcon className="h-8 w-8" />
-                <span>{bi(mode, "Kembali", "Back")}</span>
-              </TvFocusableButton>
-            </div>
-          </div>
-        </div>
+        <ExploreFirstCard
+          mode={mode}
+          title={bi(
+            mode,
+            "Yuk Jelajah Minimal 2 Bendera!",
+            "Explore at Least 2 Flags First!"
+          )}
+          description={primaryLang(
+            mode,
+            `Kartu Memori mengambil bendera yang sudah kamu jelajahi di Peta 3D (saat ini ${exploredCount}/2). Jelajahi dulu ya!`,
+            `Memory Match uses flags you have explored on the 3D Map (currently ${exploredCount}/2). Let's explore first!`
+          )}
+          onExplore={() => router.push(`/tv/map/${params.slug}`)}
+          onBack={handleBack}
+        />
       ) : won ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <TrophyStoryIcon className="h-32 w-32" />

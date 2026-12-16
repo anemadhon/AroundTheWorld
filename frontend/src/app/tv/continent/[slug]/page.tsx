@@ -50,7 +50,7 @@ export default function ContinentModeHubPage() {
   useEffect(() => {
     if (!params.slug) return;
     api
-      .getContinents()
+      .getContinents(profile.id)
       .then((list) => {
         const found = list.find((c) => c.slug === params.slug) || null;
         setContinent(found);

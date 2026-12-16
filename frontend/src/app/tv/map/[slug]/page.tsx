@@ -59,8 +59,8 @@ export default function Continent3DMapPage() {
     if (!params.slug) return;
     setLoading(true);
     Promise.all([
-      api.getContinentLevels(params.slug),
-      api.getFlagsByContinent(params.slug),
+      api.getContinentLevels(params.slug, profile.id),
+      api.getFlagsByContinent(params.slug, profile.id),
     ])
       .then(([subs, flags]) => {
         setSubregions(subs);
@@ -189,7 +189,7 @@ export default function Continent3DMapPage() {
       next.add(flag.iso2);
       return next;
     });
-    api.exploreFlag(flag.iso2).catch(() => {});
+    api.exploreFlag(flag.iso2, profile.id).catch(() => {});
   };
 
   return (

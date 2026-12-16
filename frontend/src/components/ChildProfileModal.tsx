@@ -237,40 +237,43 @@ export function ChildProfileModal({
             </div>
           </div>
 
-          {/* Gender Selector (Boy / Girl Sky Storybook Avatars) */}
+          {/* Gender Selector (icon-only on Mobile < md to avoid overflow; avatar + label on Tablet/Desktop/TV) */}
           <div>
             <label className="mb-2 block text-lg font-extrabold text-slate-700">
               {bi(mode, "Jenis Kelamin", "Gender")}
             </label>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3 md:gap-4">
               {(
                 [
                   {
                     value: "boy" as const,
                     id: "Laki-laki",
                     en: "Boy",
-                    icon: <BoyExplorerIcon className="h-14 w-14" />,
+                    icon: <BoyExplorerIcon className="h-16 w-16 md:h-14 md:w-14" />,
                     activeBg: "bg-blue-600 text-white border-amber-400",
                   },
                   {
                     value: "girl" as const,
                     id: "Perempuan",
                     en: "Girl",
-                    icon: <GirlExplorerIcon className="h-14 w-14" />,
+                    icon: <GirlExplorerIcon className="h-16 w-16 md:h-14 md:w-14" />,
                     activeBg: "bg-pink-500 text-white border-amber-400",
                   },
                 ] as const
               ).map((g) => {
                 const selected = gender === g.value;
+                const label = bi(mode, g.id, g.en);
                 return (
                   <button
                     key={g.value}
                     type="button"
+                    aria-label={label}
+                    title={label}
                     onClick={() => {
                       audioManager.playSfx("pop");
                       setGender(g.value);
                     }}
-                    className={`flex items-center justify-between rounded-3xl border-4 px-5 py-3 text-left transition-transform cursor-pointer ${
+                    className={`relative flex items-center justify-center rounded-3xl border-4 px-4 py-3.5 transition-transform cursor-pointer md:justify-between md:px-5 md:py-3 md:text-left ${
                       selected
                         ? `${g.activeBg} scale-[1.02] shadow-md`
                         : "border-[#DBEAFE] bg-white text-slate-800"
@@ -278,11 +281,13 @@ export function ChildProfileModal({
                   >
                     <div className="flex items-center gap-4">
                       {g.icon}
-                      <span className="font-display text-2xl font-bold">
-                        {bi(mode, g.id, g.en)}
+                      <span className="font-display hidden text-2xl font-bold md:inline">
+                        {label}
                       </span>
                     </div>
-                    {selected && <CheckBadgeStoryIcon className="h-8 w-8" />}
+                    {selected && (
+                      <CheckBadgeStoryIcon className="absolute right-3 top-3 h-7 w-7 md:static md:h-8 md:w-8" />
+                    )}
                   </button>
                 );
               })}
