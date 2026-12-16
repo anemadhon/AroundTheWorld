@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "next lint",
-    "sync-flags": "mkdir -p public/flags && cp node_modules/flag-icons/flags/4x3/*.svg public/flags/"
+    "sync-flags": "mkdir -p public/flags && cp node_modules/flag-icons/flags/4x3/*.svg public/flags/",
+    "postinstall": "npm run sync-flags"
   },
   "dependencies": {
     "@types/topojson-client": "^3.1.5",
