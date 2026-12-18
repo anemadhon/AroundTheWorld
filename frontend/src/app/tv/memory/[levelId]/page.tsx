@@ -5,11 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
 import { FlagDisplay } from "@/components/FlagDisplay";
+import { ExploreFirstCard } from "@/components/ExploreFirstCard";
 import {
   BackArrowStoryIcon,
   GlobeStoryIcon,
   MemoryCardsStoryIcon,
   ReplayStoryIcon,
+  StarStoryIcon,
   TrophyStoryIcon,
 } from "@/components/StoryIcons";
 import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
@@ -29,15 +31,18 @@ interface MemoryCard {
 export default function MemoryMatchPage() {
   const params = useParams<{ levelId: string }>();
   const router = useRouter();
-  const { profile } = useProfile();
+  const { profile, loading: profileLoading, refreshProfile } = useProfile();
   const mode = profile.audio_mode;
 
   const [cards, setCards] = useState<MemoryCard[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [exploredCount, setExploredCount] = useState(0);
   const [openIndices, setOpenIndices] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [shuffling, setShuffling] = useState(false);
   const [shuffleKey, setShuffleKey] = useState(0);
   const [won, setWon] = useState(false);
+  const [earnedStar, setEarnedStar] = useState(0);
 
   const continentSlug = params.levelId?.split("-lv-")[0] || "";
   const fallbackBack = continentSlug ? `/tv/continent/${continentSlug}` : "/tv/world";
@@ -55,24 +60,43 @@ export default function MemoryMatchPage() {
     onBack: handleBack,
   });
 
-  const setupBoard = React.useCallback(async () => {
-    if (!params.levelId) return;
-    const list = await api.getFlagsByLevel(params.levelId);
-    const pairCount = profile.age_group === "3-4" ? 2 : 3;
-    const chosen = list.slice(0, Math.min(pairCount, list.length));
-    const deck: MemoryCard[] = [...chosen, ...chosen]
-      .map((flag, i) => ({
-        uid: `${flag.iso2}-${i}-${Math.random()}`,
-        flag,
-        flipped: false,
-        matched: false,
-      }))
-      .sort(() => Math.random() - 0.5);
-    setCards(deck);
-    setOpenIndices([]);
-    setBusy(false);
-    setWon(false);
-  }, [params.levelId, profile.age_group]);
+  const setupBoard = React.useCallback(async (silent = false) => {
+    if (!params.levelId || profileLoading) return;
+    if (!silent) setLoading(true);
+    try {
+      const list = await api.getFlagsByLevel(params.levelId, profile.id);
+      const explored = list.filter((f) => f.mastery_level >= 1);
+      setExploredCount(explored.length);
+
+      if (explored.length < 2) {
+        setCards([]);
+        setOpenIndices([]);
+        setBusy(false);
+        setWon(false);
+        setEarnedStar(0);
+        return;
+      }
+
+      const pool = [...explored].sort(() => Math.random() - 0.5);
+      const pairCount = profile.age_group === "3-4" ? 2 : 3;
+      const chosen = pool.slice(0, Math.min(pairCount, pool.length));
+      const deck: MemoryCard[] = [...chosen, ...chosen]
+        .map((flag, i) => ({
+          uid: `${flag.iso2}-${i}-${Math.random()}`,
+          flag,
+          flipped: false,
+          matched: false,
+        }))
+        .sort(() => Math.random() - 0.5);
+      setCards(deck);
+      setOpenIndices([]);
+      setBusy(false);
+      setWon(false);
+      setEarnedStar(0);
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, [params.levelId, profile.age_group, profile.id, profileLoading]);
 
   const handleShuffle = () => {
     if (shuffling) return;
@@ -85,7 +109,7 @@ export default function MemoryMatchPage() {
     setCards((prev) => prev.map((c) => ({ ...c, flipped: false, matched: false })));
 
     window.setTimeout(() => {
-      setupBoard().catch(() => {});
+      setupBoard(true).catch(() => {});
     }, 220);
 
     window.setTimeout(() => {
@@ -95,8 +119,9 @@ export default function MemoryMatchPage() {
   };
 
   useEffect(() => {
+    if (profileLoading) return;
     setupBoard().catch(() => {});
-  }, [setupBoard]);
+  }, [setupBoard, profileLoading]);
 
   useEffect(() => {
     audioManager.prefetchGamePraises(
@@ -140,7 +165,7 @@ export default function MemoryMatchPage() {
             i === aIdx || i === bIdx ? { ...c, matched: true } : c
           );
           setCards(matchedDeck);
-          api.exploreFlag(nextCards[aIdx].flag.iso2).catch(() => {});
+          api.exploreFlag(nextCards[aIdx].flag.iso2, profile.id).catch(() => {});
           if (matchedDeck.every((c) => c.matched)) {
             audioManager.playSfx("fanfare");
             audioManager.speakVictoryCheer(
@@ -149,6 +174,11 @@ export default function MemoryMatchPage() {
               profile.ui_locale
             );
             setWon(true);
+            setEarnedStar(1);
+            api
+              .completeMemoryMatch(profile.id)
+              .then(() => refreshProfile())
+              .catch(() => {});
           } else {
             audioManager.speakMatchPraise(
               profile.audio_mode,
@@ -184,16 +214,48 @@ export default function MemoryMatchPage() {
         showParentLock={false}
       />
 
-      {won ? (
+      {loading ? (
+        <div className="flex flex-1 items-center justify-center font-display text-3xl text-slate-600">
+          {bi(mode, "Menyiapkan Kartu Memori...", "Preparing Memory Match...")}
+        </div>
+      ) : exploredCount < 2 ? (
+        <ExploreFirstCard
+          mode={mode}
+          title={bi(
+            mode,
+            "Yuk Jelajah Minimal 2 Bendera!",
+            "Explore at Least 2 Flags First!"
+          )}
+          description={primaryLang(
+            mode,
+            `Kartu Memori mengambil bendera yang sudah kamu jelajahi di Peta 3D (saat ini ${exploredCount}/2). Jelajahi dulu ya!`,
+            `Memory Match uses flags you have explored on the 3D Map (currently ${exploredCount}/2). Let's explore first!`
+          )}
+          onExplore={() =>
+            router.push(continentSlug ? `/tv/map/${continentSlug}` : "/tv/world")
+          }
+          onBack={handleBack}
+        />
+      ) : won ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <TrophyStoryIcon className="h-32 w-32" />
           <h2 className="font-display text-5xl font-bold text-slate-800">
             {bi(mode, "Semua Pasangan Cocok!", "All Pairs Matched!")}
           </h2>
+          {earnedStar > 0 && (
+            <p className="flex items-center gap-2 text-2xl font-extrabold text-slate-600">
+              <span>{primaryLang(mode, "Kamu mendapatkan", "You earned")}</span>
+              <span className="inline-flex items-center gap-1.5 text-amber-500">
+                +{earnedStar}
+                <StarStoryIcon className="h-8 w-8" />
+                {primaryLang(mode, "Bintang", "Star")}!
+              </span>
+            </p>
+          )}
           <div className="flex gap-5">
             <TvFocusableButton
               defaultFocus
-              onClick={setupBoard}
+              onClick={() => setupBoard()}
               className="font-display flex items-center gap-3 rounded-full bg-orange-500 px-10 py-4 text-2xl font-bold text-white shadow-lg"
             >
               <ReplayStoryIcon className="h-9 w-9" />
