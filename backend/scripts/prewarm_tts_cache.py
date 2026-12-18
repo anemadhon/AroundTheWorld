@@ -15,11 +15,54 @@ import edge_tts
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED_PATH = ROOT / "backend" / "seed" / "world_flags_195.json"
+PRONUNCIATION_ID_PATH = ROOT / "backend" / "seed" / "tts_pronunciation_id.json"
 STATE_PATHS = [
     ROOT / "data" / "runtime_state.json",
     ROOT / "backend" / "data" / "runtime_state.json",
 ]
 CACHE_DIR = Path(os.environ.get("AUDIO_CACHE_DIR", str(ROOT / "data" / "audio_cache")))
+
+
+def load_id_pronunciation_rules() -> tuple[dict[str, str], dict[str, str]]:
+    if not PRONUNCIATION_ID_PATH.exists():
+        return {}, {}
+    data = json.loads(PRONUNCIATION_ID_PATH.read_text(encoding="utf-8"))
+    exact = {k.strip().lower(): v for k, v in data.get("exact", {}).items()}
+    words = {k.strip().lower(): v for k, v in data.get("words", {}).items()}
+    return exact, words
+
+
+ID_EXACT_OVERRIDES, ID_WORD_OVERRIDES = load_id_pronunciation_rules()
+
+
+def normalize_tts_text(raw: str, lang: str) -> str:
+    trimmed = raw.strip()
+    if lang.lower() == "en":
+        return trimmed.replace(" & ", " and ")
+
+    exact = ID_EXACT_OVERRIDES.get(trimmed.lower())
+    if exact is not None:
+        return exact
+
+    with_dan = trimmed.replace(" & ", " dan ")
+    out: list[str] = []
+    token: list[str] = []
+
+    def flush() -> None:
+        if not token:
+            return
+        word = "".join(token)
+        out.append(ID_WORD_OVERRIDES.get(word.lower(), word))
+        token.clear()
+
+    for ch in with_dan:
+        if ch.isalnum():
+            token.append(ch)
+        else:
+            flush()
+            out.append(ch)
+    flush()
+    return "".join(out)
 
 
 def resolve_teacher_voice(lang: str, gender: str, speed: str) -> tuple[str, str, str]:
@@ -110,14 +153,15 @@ def collect_jobs(profiles: list[tuple[str, str]], child_names: list[str]) -> lis
             for lang, pool in phase_pools:
                 voice, rate, pitch = resolve_teacher_voice(lang, gender, speed)
                 for text in sorted(pool):
-                    key = cache_key(voice, rate, pitch, text)
+                    spoken = normalize_tts_text(text, lang)
+                    key = cache_key(voice, rate, pitch, spoken)
                     if key in seen_keys:
                         continue
                     seen_keys.add(key)
                     out_path = CACHE_DIR / f"{key}.mp3"
                     if out_path.exists() and out_path.stat().st_size > 256:
                         continue
-                    jobs.append((voice, rate, pitch, text, out_path))
+                    jobs.append((voice, rate, pitch, spoken, out_path))
     return jobs
 
 

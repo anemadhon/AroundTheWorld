@@ -43,6 +43,86 @@ fn in_flight_map() -> &'static InFlightMap {
     MAP.get_or_init(|| Arc::new(Mutex::new(HashMap::new())))
 }
 
+#[derive(Debug, Deserialize)]
+struct PronunciationDictRaw {
+    #[serde(default)]
+    exact: HashMap<String, String>,
+    #[serde(default)]
+    words: HashMap<String, String>,
+}
+
+struct PronunciationRules {
+    exact: HashMap<String, String>,
+    words: HashMap<String, String>,
+}
+
+fn id_pronunciation_rules() -> &'static PronunciationRules {
+    static RULES: OnceLock<PronunciationRules> = OnceLock::new();
+    RULES.get_or_init(|| {
+        let raw_json = include_str!("../../seed/tts_pronunciation_id.json");
+        let parsed: PronunciationDictRaw =
+            serde_json::from_str(raw_json).unwrap_or(PronunciationDictRaw {
+                exact: HashMap::new(),
+                words: HashMap::new(),
+            });
+        PronunciationRules {
+            exact: parsed
+                .exact
+                .into_iter()
+                .map(|(k, v)| (k.trim().to_lowercase(), v))
+                .collect(),
+            words: parsed
+                .words
+                .into_iter()
+                .map(|(k, v)| (k.trim().to_lowercase(), v))
+                .collect(),
+        }
+    })
+}
+
+/// Applies phonetic spelling & symbol normalization for Neural TTS without altering UI text.
+/// Keeps Rust and `prewarm_tts_cache.py` 100% aligned on cache keys and synthesized text.
+pub fn normalize_tts_text(raw: &str, lang: &str) -> String {
+    let trimmed = raw.trim();
+    if lang.eq_ignore_ascii_case("en") {
+        return trimmed.replace(" & ", " and ");
+    }
+
+    let rules = id_pronunciation_rules();
+    let lower_full = trimmed.to_lowercase();
+    if let Some(exact) = rules.exact.get(&lower_full) {
+        return exact.clone();
+    }
+
+    let with_dan = trimmed.replace(" & ", " dan ");
+    let mut out = String::with_capacity(with_dan.len());
+    let mut token = String::new();
+
+    let flush_token = |tok: &mut String, out: &mut String| {
+        if tok.is_empty() {
+            return;
+        }
+        let lower = tok.to_lowercase();
+        if let Some(rep) = rules.words.get(&lower) {
+            out.push_str(rep);
+        } else {
+            out.push_str(tok);
+        }
+        tok.clear();
+    };
+
+    for ch in with_dan.chars() {
+        if ch.is_alphanumeric() {
+            token.push(ch);
+        } else {
+            flush_token(&mut token, &mut out);
+            out.push(ch);
+        }
+    }
+    flush_token(&mut token, &mut out);
+    out
+}
+
 /// Maps (lang, child_gender, speed) to warm, cheerful 20-30yo kindergarten teacher Neural voices.
 fn resolve_teacher_voice(lang: &str, gender: &str, speed: &str) -> (&'static str, &'static str, &'static str) {
     let is_en = lang.eq_ignore_ascii_case("en");
@@ -181,6 +261,7 @@ pub async fn synthesize_speech(Query(q): Query<TtsQuery>) -> impl IntoResponse {
     let gender = q.gender.as_deref().unwrap_or("girl");
     let speed = q.speed.as_deref().unwrap_or("slow");
 
+    let text = normalize_tts_text(&text, lang);
     let (voice, rate, pitch) = resolve_teacher_voice(lang, gender, speed);
     let key = cache_key_for(voice, rate, pitch, &text);
 
@@ -372,5 +453,26 @@ mod tests {
                 "expected data/audio_cache suffix, got {dir:?}"
             );
         }
+    }
+
+    #[test]
+    fn normalizes_indonesian_pronunciation_overrides_and_ampersands() {
+        assert_eq!(normalize_tts_text("Malaysia", "id"), "Malaisya");
+        assert_eq!(normalize_tts_text("Malaysia", "en"), "Malaysia");
+        assert_eq!(
+            normalize_tts_text("Yang mana bendera Malaysia?", "id"),
+            "Yang mana bendera Malaisya?"
+        );
+        assert_eq!(normalize_tts_text("Seychelles", "id"), "Seysels");
+        assert_eq!(normalize_tts_text("Djibouti", "id"), "Jibuti");
+        assert_eq!(normalize_tts_text("Saint Lucia", "id"), "Saint Lusia");
+        assert_eq!(
+            normalize_tts_text("Saint Kitts & Nevis", "id"),
+            "Saint Kitts dan Nevis"
+        );
+        assert_eq!(
+            normalize_tts_text("Saint Kitts & Nevis", "en"),
+            "Saint Kitts and Nevis"
+        );
     }
 }
