@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
 import { FlagDisplay } from "@/components/FlagDisplay";
+import { ExploreAchievementModal } from "@/components/ExploreAchievementModal";
 import {
   BackArrowStoryIcon,
   BulbStoryIcon,
@@ -20,7 +21,7 @@ import { api } from "@/lib/api";
 import { audioManager } from "@/lib/audio";
 import { useProfile } from "@/context/ProfileContext";
 import { bi, primaryLang } from "@/lib/i18n";
-import type { FlagDetail, LevelSummary } from "@/types/api";
+import type { ExploreFlagResult, FlagDetail, LevelSummary } from "@/types/api";
 
 const CONTINENT_NAMES: Record<string, { id: string; en: string }> = {
   asia: { id: "Asia", en: "Asia" },
@@ -34,7 +35,7 @@ const CONTINENT_NAMES: Record<string, { id: string; en: string }> = {
 export default function ExploreContinentBySubregionPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
-  const { profile } = useProfile();
+  const { profile, loading: profileLoading } = useProfile();
   const mode = profile.audio_mode;
 
   const [subregions, setSubregions] = useState<LevelSummary[]>([]);
@@ -43,6 +44,7 @@ export default function ExploreContinentBySubregionPage() {
   const [activeSubId, setActiveSubId] = useState<string>("");
   const [index, setIndex] = useState(0);
   const [waving, setWaving] = useState(false);
+  const [achievement, setAchievement] = useState<ExploreFlagResult | null>(null);
   const touchStartXRef = useRef<number | null>(null);
 
   const handleBack = () => {
@@ -55,11 +57,12 @@ export default function ExploreContinentBySubregionPage() {
   };
 
   useTvSpatialNavigation({
+    enabled: !achievement,
     onBack: handleBack,
   });
 
   useEffect(() => {
-    if (!params.slug) return;
+    if (!params.slug || profileLoading) return;
     Promise.all([
       api.getContinentLevels(params.slug, profile.id),
       api.getFlagsByContinent(params.slug, profile.id),
@@ -101,7 +104,7 @@ export default function ExploreContinentBySubregionPage() {
         }
       })
       .catch(() => {});
-  }, [params.slug, profile.id]);
+  }, [params.slug, profile.id, profileLoading]);
 
   const activeFlags = useMemo(() => {
     if (!activeSubId) return allFlags;
@@ -160,7 +163,14 @@ export default function ExploreContinentBySubregionPage() {
       next.add(current.iso2);
       return next;
     });
-    api.exploreFlag(current.iso2, profile.id).catch(() => {});
+    api
+      .exploreFlag(current.iso2, profile.id)
+      .then((res) => {
+        if (res.achievement_unlocked) {
+          window.setTimeout(() => setAchievement(res), 750);
+        }
+      })
+      .catch(() => {});
 
     // Silently prefetch current flag's full story + next flag's name for 0ms instant audio
     audioManager.prefetchFlagStory(current, profile.audio_mode);
@@ -451,6 +461,15 @@ export default function ExploreContinentBySubregionPage() {
             </TvFocusableButton>
           </div>
         </>
+      )}
+
+      {achievement && (
+        <ExploreAchievementModal
+          continentSlug={params.slug}
+          continentName={continentName}
+          result={achievement}
+          onClose={() => setAchievement(null)}
+        />
       )}
     </TvSafeFrame>
   );

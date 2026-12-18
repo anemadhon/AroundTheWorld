@@ -231,7 +231,7 @@ async fn create_child_profile_binds_independent_score_and_stamps() {
     assert_eq!(res_empty.status(), StatusCode::CREATED);
     assert_eq!(json_body(res_empty).await["data"]["questions"].as_array().unwrap().len(), 0);
 
-    // Explore 2 Asian flags (ID & JP) -> quiz should ONLY contain ID & JP with 2 options each
+    // Age 6 requires 6 explored Asian flags: exploring only 2 still keeps quiz locked
     for iso in ["ID", "JP"] {
         let r = app
             .clone()
@@ -245,6 +245,29 @@ async fn create_child_profile_binds_independent_score_and_stamps() {
             .await
             .unwrap();
         assert_eq!(r.status(), StatusCode::OK);
+        let j = json_body(r).await;
+        assert_eq!(j["data"]["min_required"], 6);
+        assert_eq!(j["data"]["achievement_unlocked"], false);
+    }
+
+    // Explore 4 more Asian flags -> reaches 6 (unlocked + achievement!)
+    let six_asia = ["ID", "JP", "KR", "TH", "SG", "MY"];
+    for (idx, iso) in ["KR", "TH", "SG", "MY"].iter().enumerate() {
+        let r = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/api/v1/children/{child_id}/explore/{iso}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::OK);
+        let j = json_body(r).await;
+        assert_eq!(j["data"]["achievement_unlocked"], idx == 3);
+        assert_eq!(j["data"]["is_first_unlock"], idx == 3);
     }
 
     // Earn stars via quiz attempt then reset only this child
@@ -264,15 +287,15 @@ async fn create_child_profile_binds_independent_score_and_stamps() {
         .unwrap();
     let sess = json_body(res_s).await;
     let qs = sess["data"]["questions"].as_array().unwrap();
-    assert_eq!(qs.len(), 2);
+    assert_eq!(qs.len(), 6);
     for q in qs {
         let t = q["target_iso2"].as_str().unwrap();
-        assert!(t == "ID" || t == "JP");
+        assert!(six_asia.contains(&t));
         let opts = q["options"].as_array().unwrap();
-        assert_eq!(opts.len(), 2);
+        assert!(opts.len() >= 3 && opts.len() <= 4);
         for o in opts {
             let code = o["iso2"].as_str().unwrap();
-            assert!(code == "ID" || code == "JP");
+            assert!(six_asia.contains(&code));
         }
     }
     let sid = sess["data"]["session_id"].as_str().unwrap();
@@ -435,4 +458,133 @@ async fn create_child_profile_binds_independent_score_and_stamps() {
     let list_json = json_body(res_list).await;
     assert_eq!(list_json["data"].as_array().unwrap().len(), 1);
     assert_eq!(list_json["data"][0]["id"], "guest-default");
+}
+
+#[tokio::test]
+async fn age_thresholds_and_recurring_explore_achievements() {
+    let app = test_app();
+
+    // 1. Age 4 child -> min 2, achievement triggers at 2, 4, 6 (never on duplicate click)
+    let r4 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/children")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({"nickname": "Faza", "age_years": 4, "gender": "girl"}).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let id4 = json_body(r4).await["data"]["id"].as_str().unwrap().to_string();
+
+    let asia_flags = ["ID", "JP", "KR", "TH", "SG", "MY", "VN", "PH"];
+    let mut unlocked_at = Vec::new();
+    for iso in &asia_flags[..6] {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/api/v1/children/{id4}/explore/{iso}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let body = json_body(res).await;
+        assert_eq!(body["data"]["min_required"], 2);
+        if body["data"]["achievement_unlocked"] == true {
+            unlocked_at.push(body["data"]["continent_explored_count"].as_u64().unwrap());
+        }
+    }
+    assert_eq!(unlocked_at, vec![2, 4, 6]);
+
+    // Re-clicking an already explored flag must NOT trigger achievement again
+    let dup = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/v1/children/{id4}/explore/ID"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let dup_body = json_body(dup).await;
+    assert_eq!(dup_body["data"]["newly_explored"], false);
+    assert_eq!(dup_body["data"]["achievement_unlocked"], false);
+
+    // 2. Age 5 child -> min 4, quiz locked at 3, unlocked at 4, achievement at 4 & 8
+    let r5 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/children")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({"nickname": "Fata", "age_years": 5, "gender": "boy"}).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let id5 = json_body(r5).await["data"]["id"].as_str().unwrap().to_string();
+
+    for iso in &asia_flags[..3] {
+        let _ = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/api/v1/children/{id5}/explore/{iso}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+    }
+    // At 3 explored flags, age 5 continent quiz is still locked (0 questions)
+    let locked_quiz = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/v1/children/{id5}/sessions"))
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({"mode": "listen_pick", "scope": {"type": "continent", "continent_slug": "asia"}}).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(json_body(locked_quiz).await["data"]["questions"].as_array().unwrap().len(), 0);
+
+    // Explore 4th -> unlocks quiz & triggers first achievement; 8th -> triggers second achievement!
+    let mut unlocked_at_5 = Vec::new();
+    for iso in &asia_flags[3..8] {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/api/v1/children/{id5}/explore/{iso}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let body = json_body(res).await;
+        assert_eq!(body["data"]["min_required"], 4);
+        if body["data"]["achievement_unlocked"] == true {
+            unlocked_at_5.push(body["data"]["continent_explored_count"].as_u64().unwrap());
+        }
+    }
+    assert_eq!(unlocked_at_5, vec![4, 8]);
 }

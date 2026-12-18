@@ -18,6 +18,9 @@ pub struct PersistedRuntime {
     /// child_id -> (iso2 -> FlagProgress)
     pub progress: HashMap<String, HashMap<String, FlagProgress>>,
     pub device_codes: HashMap<String, DeviceCodeRecord>,
+    /// child_id -> (continent_slug -> last explored count when achievement popup triggered)
+    #[serde(default)]
+    pub explore_milestones: HashMap<String, HashMap<String, usize>>,
 }
 
 impl Default for PersistedRuntime {
@@ -44,6 +47,7 @@ impl Default for PersistedRuntime {
             children,
             progress: HashMap::new(),
             device_codes: HashMap::new(),
+            explore_milestones: HashMap::new(),
         }
     }
 }

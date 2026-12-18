@@ -78,6 +78,34 @@ pub struct PassportStampDto {
     pub stars: u8,
 }
 
+#[derive(Debug, Serialize)]
+pub struct ExploreFlagResponseDto {
+    #[serde(flatten)]
+    pub progress: FlagProgress,
+    pub continent_slug: String,
+    pub newly_explored: bool,
+    pub continent_explored_count: usize,
+    pub continent_total_flags: usize,
+    pub min_required: usize,
+    pub achievement_unlocked: bool,
+    pub is_first_unlock: bool,
+}
+
+/// Minimum explored countries per continent to unlock Quiz & Memory Match
+/// (and recurring milestone interval for the Explorer Achievement popup):
+/// - Age 3–4: 2 countries
+/// - Age 5:   4 countries
+/// - Age 6–7: 6 countries
+pub fn min_explore_for_child(child: &ChildProfile) -> usize {
+    if child.age_group == AgeGroup::Age3To4 || child.age_years <= 4 {
+        2
+    } else if child.age_years <= 5 {
+        4
+    } else {
+        6
+    }
+}
+
 pub async fn list_children(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     let rt = state.runtime.read().await;
     let mut items: Vec<_> = rt.children.values().cloned().collect();
@@ -237,6 +265,7 @@ pub async fn reset_child(
     child.current_streak_days = 1;
     let updated = child.clone();
     rt.progress.remove(&child_id);
+    rt.explore_milestones.remove(&child_id);
     drop(rt);
     state.persist().await;
 
@@ -251,6 +280,7 @@ pub async fn reset_all_children(State(state): State<Arc<AppState>>) -> impl Into
         child.current_streak_days = 1;
     }
     rt.progress.clear();
+    rt.explore_milestones.clear();
     drop(rt);
     state.persist().await;
 
@@ -284,6 +314,7 @@ pub async fn delete_child(
             .into_response();
     }
     rt.progress.remove(&child_id);
+    rt.explore_milestones.remove(&child_id);
     drop(rt);
 
     {
@@ -316,6 +347,7 @@ pub async fn delete_all_children(State(state): State<Arc<AppState>>) -> impl Int
         guest.current_streak_days = 1;
     }
     rt.progress.clear();
+    rt.explore_milestones.clear();
     drop(rt);
 
     {
@@ -336,26 +368,111 @@ pub async fn explore_flag(
     Path((child_id, iso2)): Path<(String, String)>,
 ) -> impl IntoResponse {
     let iso_upper = iso2.to_uppercase();
-    if !state.catalog.flags.iter().any(|f| f.iso2 == iso_upper) {
+    let Some(flag_meta) = state.catalog.flags.iter().find(|f| f.iso2 == iso_upper) else {
         return (
             StatusCode::NOT_FOUND,
             Json(err_response("NOT_FOUND", "Bendera tidak ditemukan")),
         )
             .into_response();
-    }
+    };
+    let continent_slug = flag_meta.continent_slug.clone();
+    let continent_flags: Vec<&str> = state
+        .catalog
+        .flags
+        .iter()
+        .filter(|f| f.continent_slug == continent_slug)
+        .map(|f| f.iso2.as_str())
+        .collect();
+    let continent_total_flags = continent_flags.len();
 
     let now = Utc::now();
     let mut rt = state.runtime.write().await;
-    let child_prog = rt.progress.entry(child_id).or_default();
+    let min_required = rt
+        .children
+        .get(&child_id)
+        .map(min_explore_for_child)
+        .unwrap_or(2);
+
+    let child_prog = rt.progress.entry(child_id.clone()).or_default();
     let entry = child_prog
         .entry(iso_upper.clone())
         .or_insert_with(|| FlagProgress::new(iso_upper.clone()));
+    let newly_explored = entry.mastery_level < 1;
     mark_explored(entry, now);
     let snapshot = entry.clone();
+
+    let continent_explored_count = continent_flags
+        .iter()
+        .filter(|code| {
+            child_prog
+                .get(**code)
+                .map(|p| p.mastery_level >= 1)
+                .unwrap_or(false)
+        })
+        .count();
+
+    let prev_count = if newly_explored {
+        continent_explored_count.saturating_sub(1)
+    } else {
+        continent_explored_count
+    };
+
+    let child_milestones = rt.explore_milestones.entry(child_id).or_default();
+    let mut achievement_unlocked = false;
+    let mut is_first_unlock = false;
+
+    if newly_explored {
+        let crossed_min = prev_count < min_required && continent_explored_count >= min_required;
+        match child_milestones.get(&continent_slug).copied() {
+            None => {
+                if crossed_min {
+                    achievement_unlocked = true;
+                    is_first_unlock = true;
+                    child_milestones.insert(continent_slug.clone(), continent_explored_count);
+                } else if prev_count >= min_required {
+                    // Existing child who already had flags before milestone tracking:
+                    // anchor baseline to prev_count so every +min_required new flags triggers!
+                    child_milestones.insert(continent_slug.clone(), prev_count);
+                    if continent_explored_count.saturating_sub(prev_count) >= min_required
+                        || continent_explored_count == continent_total_flags
+                    {
+                        achievement_unlocked = true;
+                        child_milestones.insert(continent_slug.clone(), continent_explored_count);
+                    }
+                }
+            }
+            Some(last_announced) => {
+                if crossed_min {
+                    achievement_unlocked = true;
+                    is_first_unlock = true;
+                    child_milestones.insert(continent_slug.clone(), continent_explored_count);
+                } else if continent_explored_count >= min_required
+                    && (continent_explored_count.saturating_sub(last_announced) >= min_required
+                        || (continent_explored_count == continent_total_flags
+                            && continent_explored_count > last_announced))
+                {
+                    achievement_unlocked = true;
+                    is_first_unlock = last_announced < min_required;
+                    child_milestones.insert(continent_slug.clone(), continent_explored_count);
+                }
+            }
+        }
+    }
+
     drop(rt);
     state.persist().await;
 
-    Json(ok_response(snapshot)).into_response()
+    Json(ok_response(ExploreFlagResponseDto {
+        progress: snapshot,
+        continent_slug,
+        newly_explored,
+        continent_explored_count,
+        continent_total_flags,
+        min_required,
+        achievement_unlocked,
+        is_first_unlock,
+    }))
+    .into_response()
 }
 
 pub async fn complete_memory_match(
@@ -462,25 +579,14 @@ pub async fn start_session(
             .cloned()
             .collect();
 
-        if explored_pool.is_empty() {
+        // Only unlock continent quiz once child has explored the age-based minimum flags
+        // (Age 3-4: 2, Age 5: 4, Age 6-7: 6)
+        let min_required = min_explore_for_child(&child);
+        if explored_pool.len() < min_required {
             (Vec::new(), Vec::new())
         } else {
             let targets = select_smart_pool_targets(&explored_pool, &progress_map, &child.age_group);
-            // When 2+ flags are explored, ALL options come strictly from explored flags!
-            // If only 1 flag is explored, pair it with 1 high-contrast continent flag so 1-flag quiz is still playable.
-            let distractors = if explored_pool.len() >= 2 {
-                explored_pool
-            } else {
-                let mut two = explored_pool;
-                if let Some(extra) = continent_flags
-                    .iter()
-                    .find(|f| f.iso2 != two[0].iso2 && !two[0].similar_iso2.contains(&f.iso2))
-                {
-                    two.push(extra.clone());
-                }
-                two
-            };
-            (targets, distractors)
+            (targets, explored_pool)
         }
     } else if let Some(ref lvl_id) = payload.scope.level_id {
         let mut pool: Vec<_> = state

@@ -132,6 +132,18 @@ export interface PassportResponse {
   stamps: PassportStamp[];
 }
 
+export interface ExploreFlagResult {
+  iso2: string;
+  continent_slug: string;
+  newly_explored: boolean;
+  mastery_level: number;
+  continent_explored_count: number;
+  continent_total_flags: number;
+  min_required: number;
+  achievement_unlocked: boolean;
+  is_first_unlock: boolean;
+}
+
 export interface DeviceCodeData {
   device_code: string;
   user_code: string;
