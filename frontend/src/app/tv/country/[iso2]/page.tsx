@@ -126,12 +126,13 @@ export default function Country3DMapPage() {
         if (!cancelled) {
           setGeo(built);
         }
-        // Pre-warm country name + fun fact voice for instant playback
+        // Pre-warm country name, full story & fun fact voice for instant playback
         audioManager.prefetchBilingual(
           detail.name,
           profile.audio_mode,
           profile.ui_locale
         );
+        audioManager.prefetchFlagStory(detail, profile.audio_mode);
         audioManager.prefetchBilingual(
           detail.fun_fact,
           profile.audio_mode,

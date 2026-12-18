@@ -153,6 +153,12 @@ export default function ExploreContinentBySubregionPage() {
   );
 
   useEffect(() => {
+    return () => {
+      audioManager.stopSpeech();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!current) return;
     pronounceFlag(current);
 

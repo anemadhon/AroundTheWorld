@@ -3,24 +3,36 @@
 import type { AudioMode, BilingualText, FlagDetail, Gender, Locale } from "@/types/api";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
+const SILENT_WAV_DATA_URI =
+  "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+const MIN_VALID_AUDIO_BYTES = 256;
+const FETCH_NETWORK_TIMEOUT_MS = 12_000;
+const INTERACTIVE_WAIT_TIMEOUT_MS = 7_500;
 
 /**
- * Kid-friendly Kindergarten Teacher Neural Audio & Web Audio SFX Manager for Android TV.
+ * Kid-friendly Kindergarten Teacher Neural Audio & Web Audio SFX Manager for Android TV,
+ * Tablet, and Mobile browsers.
  * - Uses Backend Rust `/api/v1/tts` (Edge Neural TTS + MP3 disk cache):
  *     * Girl / default -> Bu Guru TK (id-ID-GadisNeural / en-US-JennyNeural, warm 20-30yo)
  *     * Boy            -> Pak Guru TK (id-ID-ArdiNeural / en-US-AndrewNeural, warm 20-30yo)
- * - In-memory Blob URL cache for instant 0ms replay
- * - Instant cancellation via AbortController + audio.pause() on rapid D-Pad navigation
- * - Graceful automatic fallback to browser SpeechSynthesis if offline / uncached
+ * - Persistent unlocked HTMLAudioElement so async TTS fetches never hit autoplay NotAllowedError
+ * - Shared in-flight network fetches decoupled from per-playback cancellation (no double-tap AbortError)
+ * - Automatic timeout + guaranteed fallback to hardened browser SpeechSynthesis if offline/blocked
  */
 class TvAudioManager {
   private ctx: AudioContext | null = null;
   private sequenceToken = 0;
   private muted = false;
+  private muteListeners = new Set<(muted: boolean) => void>();
   private voiceGender: "boy" | "girl" = "girl";
   private speed: "slow" | "normal" = "slow";
-  private currentAudio: HTMLAudioElement | null = null;
-  private currentAbort: AbortController | null = null;
+
+  private player: HTMLAudioElement | null = null;
+  private audioUnlocked = false;
+  private cancelActiveWait: (() => void) | null = null;
+  private activeSpeechCleanup: (() => void) | null = null;
+  private currentUtterance: SpeechSynthesisUtterance | null = null;
+
   private blobCache = new Map<string, string>();
   private inFlight = new Map<string, Promise<string>>();
   private prefetchQueue: Array<{ key: string; text: string; lang: "id-ID" | "en-US" }> = [];
@@ -30,13 +42,31 @@ class TvAudioManager {
   private voices: SpeechSynthesisVoice[] = [];
 
   constructor() {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const loadVoices = () => {
-        const v = window.speechSynthesis.getVoices();
-        if (v.length > 0) this.voices = v;
+    if (typeof window !== "undefined") {
+      if ("speechSynthesis" in window) {
+        const loadVoices = () => {
+          const v = window.speechSynthesis.getVoices();
+          if (v.length > 0) this.voices = v;
+        };
+        loadVoices();
+        window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+      }
+
+      const handleFirstGesture = () => {
+        this.unlockAudio();
+        if (this.audioUnlocked) {
+          window.removeEventListener("pointerdown", handleFirstGesture, true);
+          window.removeEventListener("keydown", handleFirstGesture, true);
+        }
       };
-      loadVoices();
-      window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+      window.addEventListener("pointerdown", handleFirstGesture, {
+        capture: true,
+        passive: true,
+      });
+      window.addEventListener("keydown", handleFirstGesture, {
+        capture: true,
+        passive: true,
+      });
     }
   }
 
@@ -44,6 +74,54 @@ class TvAudioManager {
     this.voiceGender = gender === "boy" ? "boy" : "girl";
     if (typeof ageYears === "number") {
       this.speed = ageYears <= 4 ? "slow" : "normal";
+    }
+  }
+
+  private ensurePlayer(): HTMLAudioElement | null {
+    if (typeof window === "undefined") return null;
+    if (!this.player) {
+      const audio = new Audio();
+      audio.preload = "auto";
+      this.player = audio;
+    }
+    return this.player;
+  }
+
+  /**
+   * Synchronously primes AudioContext + reusable HTMLAudioElement inside a user-gesture tick
+   * so delayed async TTS playback is never blocked by mobile/Safari/WebView autoplay policies.
+   */
+  public unlockAudio() {
+    this.ensureContext();
+    if (this.audioUnlocked) return;
+    const player = this.ensurePlayer();
+    if (!player || this.activeSpeechCleanup) return;
+
+    try {
+      player.muted = true;
+      player.src = SILENT_WAV_DATA_URI;
+      const playAttempt = player.play();
+      if (playAttempt && typeof playAttempt.then === "function") {
+        playAttempt
+          .then(() => {
+            this.audioUnlocked = true;
+            if (!this.activeSpeechCleanup && player.src === SILENT_WAV_DATA_URI) {
+              player.pause();
+              player.currentTime = 0;
+              player.muted = false;
+            }
+          })
+          .catch(() => {
+            if (!this.activeSpeechCleanup) {
+              player.muted = false;
+            }
+          });
+      } else {
+        this.audioUnlocked = true;
+        player.muted = false;
+      }
+    } catch {
+      player.muted = false;
     }
   }
 
@@ -77,12 +155,21 @@ class TvAudioManager {
   }
 
   public setMuted(m: boolean) {
+    if (this.muted === m) return;
     this.muted = m;
     if (m) this.stopSpeech();
+    this.muteListeners.forEach((fn) => fn(m));
   }
 
   public isMuted() {
     return this.muted;
+  }
+
+  public subscribeMute(listener: (muted: boolean) => void): () => void {
+    this.muteListeners.add(listener);
+    return () => {
+      this.muteListeners.delete(listener);
+    };
   }
 
   public playSfx(kind: "tick" | "pop" | "ding" | "boing" | "fanfare") {
@@ -144,49 +231,122 @@ class TvAudioManager {
 
   public stopSpeech() {
     this.sequenceToken++;
-    if (this.currentAbort) {
-      this.currentAbort.abort();
-      this.currentAbort = null;
+
+    if (this.cancelActiveWait) {
+      const cancel = this.cancelActiveWait;
+      this.cancelActiveWait = null;
+      cancel();
     }
-    if (this.currentAudio) {
-      this.currentAudio.pause();
-      this.currentAudio.currentTime = 0;
-      this.currentAudio = null;
+
+    if (this.activeSpeechCleanup) {
+      const cleanup = this.activeSpeechCleanup;
+      this.activeSpeechCleanup = null;
+      cleanup();
+    } else if (this.player) {
+      this.player.onended = null;
+      this.player.onerror = null;
+      this.player.pause();
+      try {
+        this.player.currentTime = 0;
+      } catch {
+        // Ignore if media not yet seekable
+      }
     }
+
+    this.currentUtterance = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
     }
   }
 
-  private speakFallbackBrowser(
+  private async speakFallbackBrowser(
     text: string,
     lang: "id-ID" | "en-US",
     token: number
   ): Promise<void> {
-    return new Promise((resolve) => {
-      if (this.muted || token !== this.sequenceToken) return resolve();
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-        return resolve();
-      }
+    if (this.muted || token !== this.sequenceToken) return;
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+
+    const synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      // Brief tick prevents Chrome/Safari/WebView from dropping the next speak() right after cancel()
+      await new Promise<void>((r) => window.setTimeout(r, 50));
+      if (this.muted || token !== this.sequenceToken) return;
+    }
+
+    if (synth.paused) {
+      synth.resume();
+    }
+
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      let keepAliveTimer: number | null = null;
+      let safetyTimer: number | null = null;
+
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        if (keepAliveTimer !== null) window.clearInterval(keepAliveTimer);
+        if (safetyTimer !== null) window.clearTimeout(safetyTimer);
+        if (this.activeSpeechCleanup === cancelCleanup) {
+          this.activeSpeechCleanup = null;
+        }
+        if (this.currentUtterance === utter) {
+          this.currentUtterance = null;
+        }
+        resolve();
+      };
+
+      const cancelCleanup = () => {
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+        }
+        finish();
+      };
+
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = lang;
       const v = this.getFallbackVoice(lang);
       if (v) utter.voice = v;
-      utter.rate = 0.88;
+      utter.rate = this.speed === "slow" ? 0.86 : 0.94;
       utter.pitch = 1.06;
-      utter.onend = () => resolve();
-      utter.onerror = () => resolve();
-      window.speechSynthesis.speak(utter);
+      utter.onend = finish;
+      utter.onerror = finish;
+
+      this.currentUtterance = utter;
+      this.activeSpeechCleanup = cancelCleanup;
+
+      // Guard against Chrome's ~15s speechSynthesis pause quirk on longer flag stories
+      keepAliveTimer = window.setInterval(() => {
+        if (!settled && synth.speaking) {
+          synth.resume();
+        }
+      }, 8000);
+
+      // Guarantee the promise settles even if the OS TTS engine never emits onend
+      const maxDurationMs = Math.max(10_000, text.length * 160);
+      safetyTimer = window.setTimeout(finish, maxDurationMs);
+
+      try {
+        synth.speak(utter);
+      } catch {
+        finish();
+      }
     });
   }
 
   private fetchAudioBlob(
     text: string,
-    lang: "id-ID" | "en-US",
-    signal?: AbortSignal
+    lang: "id-ID" | "en-US"
   ): Promise<string> {
+    const clean = text.trim();
     const shortLang = lang === "en-US" ? "en" : "id";
-    const cacheKey = `${shortLang}|${this.voiceGender}|${this.speed}|${text}`;
+    const cacheKey = `${shortLang}|${this.voiceGender}|${this.speed}|${clean}`;
 
     const cached = this.blobCache.get(cacheKey);
     if (cached) return Promise.resolve(cached);
@@ -195,22 +355,37 @@ class TvAudioManager {
     if (existing) return existing;
 
     const params = new URLSearchParams({
-      text,
+      text: clean,
       lang: shortLang,
       gender: this.voiceGender,
       speed: this.speed,
     });
 
-    const promise = fetch(`${API_BASE}/tts?${params.toString()}`, { signal })
+    // Each network fetch owns its own timeout AbortController and is NEVER aborted by
+    // stopSpeech() — preventing double-tap AbortError races and warming blobCache cleanly.
+    const controller = new AbortController();
+    const timeoutId =
+      typeof window !== "undefined"
+        ? window.setTimeout(() => controller.abort(), FETCH_NETWORK_TIMEOUT_MS)
+        : null;
+
+    const promise = fetch(`${API_BASE}/tts?${params.toString()}`, {
+      signal: controller.signal,
+    })
       .then(async (res) => {
         if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
         const blob = await res.blob();
+        if (blob.size < MIN_VALID_AUDIO_BYTES) {
+          throw new Error("Empty TTS audio payload");
+        }
         const url = URL.createObjectURL(blob);
-        if (this.blobCache.size > 100) {
+        if (this.blobCache.size > 120) {
           const oldestKey = this.blobCache.keys().next().value;
           if (oldestKey) {
             const oldUrl = this.blobCache.get(oldestKey);
-            if (oldUrl) URL.revokeObjectURL(oldUrl);
+            if (oldUrl && this.player?.src !== oldUrl) {
+              URL.revokeObjectURL(oldUrl);
+            }
             this.blobCache.delete(oldestKey);
           }
         }
@@ -218,11 +393,139 @@ class TvAudioManager {
         return url;
       })
       .finally(() => {
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
         this.inFlight.delete(cacheKey);
       });
 
     this.inFlight.set(cacheKey, promise);
     return promise;
+  }
+
+  private waitForBlobUrl(
+    text: string,
+    lang: "id-ID" | "en-US",
+    token: number
+  ): Promise<string | null> {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+
+      const cleanup = () => {
+        if (this.cancelActiveWait === onCancel) {
+          this.cancelActiveWait = null;
+        }
+        window.clearTimeout(waitTimer);
+      };
+
+      const onCancel = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(null);
+      };
+
+      this.cancelActiveWait = onCancel;
+
+      const waitTimer = window.setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error("TTS wait timeout"));
+      }, INTERACTIVE_WAIT_TIMEOUT_MS);
+
+      this.fetchAudioBlob(text, lang)
+        .then((url) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (this.muted || token !== this.sequenceToken) {
+            resolve(null);
+          } else {
+            resolve(url);
+          }
+        })
+        .catch((err) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          if (this.muted || token !== this.sequenceToken) {
+            resolve(null);
+          } else {
+            reject(err);
+          }
+        });
+    });
+  }
+
+  private playBlobUrl(blobUrl: string, token: number): Promise<void> {
+    const player = this.ensurePlayer();
+    if (!player) return Promise.reject(new Error("Audio element unavailable"));
+
+    return new Promise<void>((resolve, reject) => {
+      let settled = false;
+
+      const detach = () => {
+        player.onended = null;
+        player.onerror = null;
+        if (this.activeSpeechCleanup === cancelCleanup) {
+          this.activeSpeechCleanup = null;
+        }
+      };
+
+      const finishOk = () => {
+        if (settled) return;
+        settled = true;
+        detach();
+        resolve();
+      };
+
+      const finishErr = (err: unknown) => {
+        if (settled) return;
+        settled = true;
+        detach();
+        if (token !== this.sequenceToken || this.muted) {
+          resolve();
+        } else {
+          reject(err);
+        }
+      };
+
+      const cancelCleanup = () => {
+        player.onended = null;
+        player.onerror = null;
+        player.pause();
+        try {
+          player.currentTime = 0;
+        } catch {
+          // Ignore seek errors on unloaded media
+        }
+        finishOk();
+      };
+
+      this.activeSpeechCleanup = cancelCleanup;
+
+      player.pause();
+      player.muted = false;
+      player.src = blobUrl;
+      try {
+        player.currentTime = 0;
+      } catch {
+        // Ignore seek errors before metadata loads
+      }
+
+      player.onended = finishOk;
+      player.onerror = () => finishErr(new Error("Audio element playback error"));
+
+      const playPromise = player.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(() => {
+            this.audioUnlocked = true;
+          })
+          .catch((err) => {
+            finishErr(err);
+          });
+      }
+    });
   }
 
   /**
@@ -318,36 +621,26 @@ class TvAudioManager {
     lang: "id-ID" | "en-US",
     token: number
   ): Promise<void> {
-    if (this.muted || token !== this.sequenceToken) return;
+    const clean = text.trim();
+    if (!clean || this.muted || token !== this.sequenceToken) return;
     if (typeof window === "undefined") return;
 
     try {
-      const controller = new AbortController();
-      this.currentAbort = controller;
-      const blobUrl = await this.fetchAudioBlob(text, lang, controller.signal);
-
+      const blobUrl = await this.waitForBlobUrl(clean, lang, token);
+      if (!blobUrl || this.muted || token !== this.sequenceToken) return;
+      await this.playBlobUrl(blobUrl, token);
+    } catch {
       if (this.muted || token !== this.sequenceToken) return;
-
-      await new Promise<void>((resolve) => {
-        const audio = new Audio(blobUrl);
-        this.currentAudio = audio;
-        audio.onended = () => {
-          if (this.currentAudio === audio) this.currentAudio = null;
-          resolve();
-        };
-        audio.onerror = () => {
-          if (this.currentAudio === audio) this.currentAudio = null;
-          resolve();
-        };
-        audio.play().catch(() => resolve());
-      });
-    } catch (err) {
-      if ((err as Error)?.name === "AbortError" || token !== this.sequenceToken) {
-        return;
-      }
-      // Seamless fallback to OS speechSynthesis if Neural TTS is temporarily unreachable
-      await this.speakFallbackBrowser(text, lang, token);
+      // Guaranteed fallback to browser speechSynthesis if Neural TTS fails, times out, or is blocked
+      await this.speakFallbackBrowser(clean, lang, token);
     }
+  }
+
+  private beginSpeech(): number | null {
+    this.stopSpeech();
+    if (this.muted) return null;
+    this.unlockAudio();
+    return this.sequenceToken;
   }
 
   public async speakBilingual(
@@ -355,9 +648,8 @@ class TvAudioManager {
     audioMode: AudioMode,
     uiLocale: Locale
   ) {
-    this.stopSpeech();
-    if (this.muted) return;
-    const token = this.sequenceToken;
+    const token = this.beginSpeech();
+    if (token === null) return;
 
     if (audioMode === "id") {
       await this.speakSingle(text.id, "id-ID", token);
@@ -388,9 +680,8 @@ class TvAudioManager {
     audioMode: AudioMode,
     uiLocale: Locale
   ) {
-    this.stopSpeech();
-    if (this.muted) return;
-    const token = this.sequenceToken;
+    const token = this.beginSpeech();
+    if (token === null) return;
 
     const idStory = `Ini adalah bendera ${flag.name.id}. Ibu kotanya adalah ${flag.capital.id}. ${flag.mnemonic.id}`;
     const enStory = `This is the flag of ${flag.name.en}. Its capital is ${flag.capital.en}. ${flag.mnemonic.en}`;
@@ -405,6 +696,9 @@ class TvAudioManager {
       const second: [string, "id-ID" | "en-US"] =
         uiLocale === "id" ? [enStory, "en-US"] : [idStory, "id-ID"];
 
+      // Pre-warm the second language story while the first language is playing
+      this.prefetchText(second[0], second[1]);
+
       await this.speakSingle(first[0], first[1], token);
       if (token !== this.sequenceToken) return;
       await new Promise((r) => setTimeout(r, 450));
@@ -418,9 +712,8 @@ class TvAudioManager {
     audioMode: AudioMode,
     uiLocale: Locale
   ) {
-    this.stopSpeech();
-    if (this.muted) return;
-    const token = this.sequenceToken;
+    const token = this.beginSpeech();
+    if (token === null) return;
 
     const idQ = `Yang mana bendera ${targetName.id}?`;
     const enQ = `Which flag is ${targetName.en}?`;
@@ -434,6 +727,8 @@ class TvAudioManager {
         uiLocale === "id" ? [idQ, "id-ID"] : [enQ, "en-US"];
       const second: [string, "id-ID" | "en-US"] =
         uiLocale === "id" ? [enQ, "en-US"] : [idQ, "id-ID"];
+
+      this.prefetchText(second[0], second[1]);
 
       await this.speakSingle(first[0], first[1], token);
       if (token !== this.sequenceToken) return;

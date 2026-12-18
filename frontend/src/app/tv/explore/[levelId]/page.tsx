@@ -68,10 +68,17 @@ export default function ExploreLevelPage() {
   );
 
   useEffect(() => {
+    return () => {
+      audioManager.stopSpeech();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!current) return;
     pronounceFlag(current);
-    api.exploreFlag(current.iso2).catch(() => {});
-  }, [current, pronounceFlag]);
+    api.exploreFlag(current.iso2, profile.id).catch(() => {});
+    audioManager.prefetchFlagStory(current, profile.audio_mode);
+  }, [current, pronounceFlag, profile.id, profile.audio_mode]);
 
   const goPrev = () => {
     if (flags.length === 0) return;

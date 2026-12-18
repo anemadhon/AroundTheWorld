@@ -15,7 +15,10 @@ import edge_tts
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED_PATH = ROOT / "backend" / "seed" / "world_flags_195.json"
-STATE_PATH = ROOT / "data" / "runtime_state.json"
+STATE_PATHS = [
+    ROOT / "data" / "runtime_state.json",
+    ROOT / "backend" / "data" / "runtime_state.json",
+]
 CACHE_DIR = Path(os.environ.get("AUDIO_CACHE_DIR", str(ROOT / "data" / "audio_cache")))
 
 
@@ -39,22 +42,30 @@ def cache_key(voice: str, rate: str, pitch: str, text: str) -> str:
 
 def collect_jobs(profiles: list[tuple[str, str]], child_names: list[str]) -> list[tuple[str, str, str, str, Path]]:
     ds = json.loads(SEED_PATH.read_text(encoding="utf-8"))
-    id_texts: set[str] = set()
-    en_texts: set[str] = set()
+    id_core: set[str] = set()
+    en_core: set[str] = set()
+    id_stories: set[str] = set()
+    en_stories: set[str] = set()
 
-    # 1. All 195 country names + quiz prompts
+    # 1. All 195 country names, quiz prompts & full flag stories
     for f in ds["flags"]:
         nid = f["name_id"].strip()
         nen = f["name_en"].strip()
-        id_texts.add(nid)
-        en_texts.add(nen)
-        id_texts.add(f"Yang mana bendera {nid}?")
-        en_texts.add(f"Which flag is {nen}?")
+        cid = f["capital_id"].strip()
+        cen = f["capital_en"].strip()
+        mid = f["mnemonic_id"].strip()
+        men = f["mnemonic_en"].strip()
+        id_core.add(nid)
+        en_core.add(nen)
+        id_core.add(f"Yang mana bendera {nid}?")
+        en_core.add(f"Which flag is {nen}?")
+        id_stories.add(f"Ini adalah bendera {nid}. Ibu kotanya adalah {cid}. {mid}")
+        en_stories.add(f"This is the flag of {nen}. Its capital is {cen}. {men}")
 
     # 2. All 22 subregion titles
     for lv in ds["levels"]:
-        id_texts.add(lv["title_id"].strip())
-        en_texts.add(lv["title_en"].strip())
+        id_core.add(lv["title_id"].strip())
+        en_core.add(lv["title_en"].strip())
 
     # 3. Universal game praises, match cheers & greetings
     for p in [
@@ -67,7 +78,7 @@ def collect_jobs(profiles: list[tuple[str, str]], child_names: list[str]) -> lis
         "Hore! Hebat sekali!",
         "Ayo keliling dunia!",
     ]:
-        id_texts.add(p)
+        id_core.add(p)
 
     for p in [
         "Yay, correct! Awesome job!",
@@ -79,31 +90,34 @@ def collect_jobs(profiles: list[tuple[str, str]], child_names: list[str]) -> lis
         "Hooray! Awesome job!",
         "Let's explore the world!",
     ]:
-        en_texts.add(p)
+        en_core.add(p)
 
     for name in child_names:
         clean = name.strip()
         if not clean:
             continue
-        id_texts.add(f"Ayo keliling dunia, {clean}!")
-        en_texts.add(f"Let's explore the world, {clean}!")
-        id_texts.add(f"Hore! Hebat sekali, {clean}!")
-        en_texts.add(f"Hooray! Awesome job, {clean}!")
+        id_core.add(f"Ayo keliling dunia, {clean}!")
+        en_core.add(f"Let's explore the world, {clean}!")
+        id_core.add(f"Hore! Hebat sekali, {clean}!")
+        en_core.add(f"Hooray! Awesome job, {clean}!")
 
     jobs: list[tuple[str, str, str, str, Path]] = []
     seen_keys: set[str] = set()
-    for gender, speed in profiles:
-        for lang, pool in [("id", id_texts), ("en", en_texts)]:
-            voice, rate, pitch = resolve_teacher_voice(lang, gender, speed)
-            for text in sorted(pool):
-                key = cache_key(voice, rate, pitch, text)
-                if key in seen_keys:
-                    continue
-                seen_keys.add(key)
-                out_path = CACHE_DIR / f"{key}.mp3"
-                if out_path.exists() and out_path.stat().st_size > 256:
-                    continue
-                jobs.append((voice, rate, pitch, text, out_path))
+
+    # Prioritize short interactive prompts/names first, then full flag stories
+    for phase_pools in [[("id", id_core), ("en", en_core)], [("id", id_stories), ("en", en_stories)]]:
+        for gender, speed in profiles:
+            for lang, pool in phase_pools:
+                voice, rate, pitch = resolve_teacher_voice(lang, gender, speed)
+                for text in sorted(pool):
+                    key = cache_key(voice, rate, pitch, text)
+                    if key in seen_keys:
+                        continue
+                    seen_keys.add(key)
+                    out_path = CACHE_DIR / f"{key}.mp3"
+                    if out_path.exists() and out_path.stat().st_size > 256:
+                        continue
+                    jobs.append((voice, rate, pitch, text, out_path))
     return jobs
 
 
@@ -114,7 +128,7 @@ async def synth_one(sem: asyncio.Semaphore, job: tuple[str, str, str, str, Path]
         for attempt in range(3):
             try:
                 comm = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
-                await comm.save(str(tmp_path))
+                await asyncio.wait_for(comm.save(str(tmp_path)), timeout=15.0)
                 if tmp_path.exists() and tmp_path.stat().st_size > 256:
                     tmp_path.replace(out_path)
                     stats["done"] += 1
@@ -132,9 +146,11 @@ async def main() -> None:
     # Discover active child voice profiles from runtime_state.json + always warm boy/normal & girl/slow
     profiles_set: set[tuple[str, str]] = {("boy", "normal"), ("girl", "slow")}
     child_names: list[str] = []
-    if STATE_PATH.exists():
+    for state_path in STATE_PATHS:
+        if not state_path.exists():
+            continue
         try:
-            st = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+            st = json.loads(state_path.read_text(encoding="utf-8"))
             for c in st.get("children", {}).values():
                 if c.get("profile_completed") and c.get("nickname"):
                     child_names.append(c["nickname"])

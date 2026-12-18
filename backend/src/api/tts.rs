@@ -7,15 +7,20 @@ use axum::{
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{
     Arc, OnceLock,
     atomic::{AtomicBool, Ordering},
 };
+use std::time::Duration;
 use tokio::fs;
 use tokio::process::Command;
 use tokio::sync::{Mutex, broadcast};
+
+const TTS_SUBPROCESS_TIMEOUT: Duration = Duration::from_secs(12);
+const MIN_VALID_MP3_BYTES: u64 = 256;
+const MAX_TTS_TEXT_CHARS: usize = 1000;
 
 #[derive(Debug, Deserialize)]
 pub struct TtsQuery {
@@ -25,7 +30,13 @@ pub struct TtsQuery {
     pub speed: Option<String>,
 }
 
-type InFlightMap = Arc<Mutex<HashMap<String, broadcast::Sender<Result<(), String>>>>>;
+#[derive(Debug, Clone)]
+enum SynthesisError {
+    Timeout,
+    Failed(String),
+}
+
+type InFlightMap = Arc<Mutex<HashMap<String, broadcast::Sender<Result<(), SynthesisError>>>>>;
 
 fn in_flight_map() -> &'static InFlightMap {
     static MAP: OnceLock<InFlightMap> = OnceLock::new();
@@ -50,14 +61,39 @@ fn resolve_teacher_voice(lang: &str, gender: &str, speed: &str) -> (&'static str
     }
 }
 
+/// Resolves a single consistent disk cache directory whether the backend is launched
+/// from the repository root (`cargo run --manifest-path backend/Cargo.toml`) or from `backend/`.
+pub fn resolve_audio_cache_dir() -> PathBuf {
+    if let Ok(custom) = std::env::var("AUDIO_CACHE_DIR") {
+        let trimmed = custom.trim();
+        if !trimmed.is_empty() {
+            return PathBuf::from(trimmed);
+        }
+    }
+    if Path::new("Cargo.toml").exists() && Path::new("../frontend").exists() {
+        return PathBuf::from("../data/audio_cache");
+    }
+    PathBuf::from("data/audio_cache")
+}
+
+fn cache_key_for(voice: &str, rate: &str, pitch: &str, text: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(format!("{voice}|{rate}|{pitch}|{text}").as_bytes());
+    format!("{:x}", hasher.finalize())
+}
+
 fn find_edge_tts_binary() -> PathBuf {
     if let Ok(custom) = std::env::var("EDGE_TTS_BIN") {
-        return PathBuf::from(custom);
+        let trimmed = custom.trim();
+        if !trimmed.is_empty() {
+            return PathBuf::from(trimmed);
+        }
     }
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let candidates = [
         PathBuf::from(".venv-tts/bin/edge-tts"),
         PathBuf::from("backend/.venv-tts/bin/edge-tts"),
-        PathBuf::from("/Users/macbook/madhon/rnd/AroundTheWorld/backend/.venv-tts/bin/edge-tts"),
+        manifest_dir.join(".venv-tts/bin/edge-tts"),
     ];
     for c in candidates {
         if c.exists() {
@@ -68,15 +104,16 @@ fn find_edge_tts_binary() -> PathBuf {
 }
 
 fn find_prewarm_paths() -> Option<(PathBuf, PathBuf)> {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let py_candidates = [
         PathBuf::from(".venv-tts/bin/python"),
         PathBuf::from("backend/.venv-tts/bin/python"),
-        PathBuf::from("/Users/macbook/madhon/rnd/AroundTheWorld/backend/.venv-tts/bin/python"),
+        manifest_dir.join(".venv-tts/bin/python"),
     ];
     let script_candidates = [
         PathBuf::from("scripts/prewarm_tts_cache.py"),
         PathBuf::from("backend/scripts/prewarm_tts_cache.py"),
-        PathBuf::from("/Users/macbook/madhon/rnd/AroundTheWorld/backend/scripts/prewarm_tts_cache.py"),
+        manifest_dir.join("scripts/prewarm_tts_cache.py"),
     ];
     let py = py_candidates.into_iter().find(|p| p.exists())?;
     let script = script_candidates.into_iter().find(|p| p.exists())?;
@@ -101,10 +138,13 @@ pub fn spawn_background_prewarm() {
         return;
     }
 
+    let cache_dir = resolve_audio_cache_dir();
+
     tokio::spawn(async move {
-        tracing::info!(script = ?script, "Starting non-blocking background TTS pre-warm");
+        tracing::info!(script = ?script, cache_dir = ?cache_dir, "Starting non-blocking background TTS pre-warm");
         let status = Command::new(&py)
             .arg(&script)
+            .env("AUDIO_CACHE_DIR", &cache_dir)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -128,8 +168,13 @@ pub fn spawn_background_prewarm() {
 
 pub async fn synthesize_speech(Query(q): Query<TtsQuery>) -> impl IntoResponse {
     let text = q.text.trim().to_string();
-    if text.is_empty() || text.len() > 500 {
-        return (StatusCode::BAD_REQUEST, "Text must be 1..500 chars").into_response();
+    let char_count = text.chars().count();
+    if char_count == 0 || char_count > MAX_TTS_TEXT_CHARS {
+        return (
+            StatusCode::BAD_REQUEST,
+            format!("Text must be 1..{MAX_TTS_TEXT_CHARS} chars"),
+        )
+            .into_response();
     }
 
     let lang = q.lang.as_deref().unwrap_or("id");
@@ -137,26 +182,22 @@ pub async fn synthesize_speech(Query(q): Query<TtsQuery>) -> impl IntoResponse {
     let speed = q.speed.as_deref().unwrap_or("slow");
 
     let (voice, rate, pitch) = resolve_teacher_voice(lang, gender, speed);
+    let key = cache_key_for(voice, rate, pitch, &text);
 
-    let mut hasher = Sha256::new();
-    hasher.update(format!("{voice}|{rate}|{pitch}|{text}").as_bytes());
-    let key = format!("{:x}", hasher.finalize());
-
-    let cache_dir = PathBuf::from(
-        std::env::var("AUDIO_CACHE_DIR").unwrap_or_else(|_| "data/audio_cache".to_string()),
-    );
+    let cache_dir = resolve_audio_cache_dir();
     let _ = fs::create_dir_all(&cache_dir).await;
     let mp3_path = cache_dir.join(format!("{key}.mp3"));
 
     // Fast path: cache hit served directly from local disk (<2ms)
     if let Ok(bytes) = fs::read(&mp3_path).await {
-        if !bytes.is_empty() {
+        if bytes.len() as u64 > MIN_VALID_MP3_BYTES {
             return mp3_response(bytes);
         }
     }
 
     // Deduplicate concurrent synthesis for the exact same cache key AND detach synthesis into
-    // `tokio::spawn` so client navigation/abort NEVER loses a half-finished download!
+    // `tokio::spawn` with a hard timeout so client navigation never loses work and hung
+    // edge-tts sockets never block in_flight_map forever.
     let mut rx = {
         let map = in_flight_map();
         let mut guard = map.lock().await;
@@ -178,37 +219,63 @@ pub async fn synthesize_speech(Query(q): Query<TtsQuery>) -> impl IntoResponse {
                 ));
                 let bin = find_edge_tts_binary();
 
-                let result = match Command::new(&bin)
-                    .arg("--voice")
+                let mut cmd = Command::new(&bin);
+                cmd.arg("--voice")
                     .arg(voice)
                     .arg(format!("--rate={rate}"))
                     .arg(format!("--pitch={pitch}"))
-                    .arg("--text")
-                    .arg(&text)
+                    .arg(format!("--text={text}"))
                     .arg("--write-media")
                     .arg(&tmp_path)
-                    .status()
-                    .await
-                {
-                    Ok(s) if s.success() => match fs::metadata(&tmp_path).await {
-                        Ok(meta) if meta.len() > 0 => {
-                            let _ = fs::rename(&tmp_path, &mp3_path_clone).await;
-                            Ok(())
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::piped())
+                    .kill_on_drop(true);
+
+                let result = match tokio::time::timeout(TTS_SUBPROCESS_TIMEOUT, cmd.output()).await {
+                    Ok(Ok(output)) if output.status.success() => {
+                        match fs::metadata(&tmp_path).await {
+                            Ok(meta) if meta.len() > MIN_VALID_MP3_BYTES => {
+                                if let Err(err) = fs::rename(&tmp_path, &mp3_path_clone).await {
+                                    let _ = fs::remove_file(&tmp_path).await;
+                                    tracing::warn!(?err, "failed to move synthesized TTS file into cache");
+                                    Err(SynthesisError::Failed("TTS cache write failed".to_string()))
+                                } else {
+                                    Ok(())
+                                }
+                            }
+                            _ => {
+                                let _ = fs::remove_file(&tmp_path).await;
+                                tracing::warn!(voice, "edge-tts produced empty/invalid MP3 output");
+                                Err(SynthesisError::Failed("Empty TTS output".to_string()))
+                            }
                         }
-                        _ => {
-                            let _ = fs::remove_file(&tmp_path).await;
-                            Err("Empty TTS output".to_string())
-                        }
-                    },
-                    Ok(s) => {
-                        let _ = fs::remove_file(&tmp_path).await;
-                        tracing::warn!(code = ?s.code(), voice, "edge-tts exited with non-zero status");
-                        Err("TTS synthesis failed".to_string())
                     }
-                    Err(err) => {
+                    Ok(Ok(output)) => {
+                        let _ = fs::remove_file(&tmp_path).await;
+                        let stderr = String::from_utf8_lossy(&output.stderr);
+                        let snippet: String = stderr.trim().chars().take(240).collect();
+                        tracing::warn!(
+                            code = ?output.status.code(),
+                            voice,
+                            stderr = %snippet,
+                            "edge-tts exited with non-zero status"
+                        );
+                        Err(SynthesisError::Failed("TTS synthesis failed".to_string()))
+                    }
+                    Ok(Err(err)) => {
                         let _ = fs::remove_file(&tmp_path).await;
                         tracing::warn!(?err, bin = ?bin, "failed to launch edge-tts");
-                        Err("TTS binary unavailable".to_string())
+                        Err(SynthesisError::Failed("TTS binary unavailable".to_string()))
+                    }
+                    Err(_) => {
+                        let _ = fs::remove_file(&tmp_path).await;
+                        tracing::warn!(
+                            voice,
+                            timeout_secs = TTS_SUBPROCESS_TIMEOUT.as_secs(),
+                            "edge-tts timed out; killed subprocess"
+                        );
+                        Err(SynthesisError::Timeout)
                     }
                 };
 
@@ -225,14 +292,17 @@ pub async fn synthesize_speech(Query(q): Query<TtsQuery>) -> impl IntoResponse {
 
     match rx.recv().await {
         Ok(Ok(())) => match fs::read(&mp3_path).await {
-            Ok(bytes) if !bytes.is_empty() => mp3_response(bytes),
+            Ok(bytes) if bytes.len() as u64 > MIN_VALID_MP3_BYTES => mp3_response(bytes),
             _ => (StatusCode::INTERNAL_SERVER_ERROR, "Empty TTS output").into_response(),
         },
-        Ok(Err(msg)) => (StatusCode::BAD_GATEWAY, msg).into_response(),
+        Ok(Err(SynthesisError::Timeout)) => {
+            (StatusCode::GATEWAY_TIMEOUT, "TTS synthesis timed out").into_response()
+        }
+        Ok(Err(SynthesisError::Failed(msg))) => (StatusCode::BAD_GATEWAY, msg).into_response(),
         Err(_) => {
             // Re-check disk in case sender finished just before subscribe
             if let Ok(bytes) = fs::read(&mp3_path).await {
-                if !bytes.is_empty() {
+                if bytes.len() as u64 > MIN_VALID_MP3_BYTES {
                     return mp3_response(bytes);
                 }
             }
@@ -251,4 +321,56 @@ fn mp3_response(bytes: Vec<u8>) -> Response {
         HeaderValue::from_static("public, max-age=31536000, immutable"),
     );
     res
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_all_teacher_voice_profiles() {
+        assert_eq!(
+            resolve_teacher_voice("id", "girl", "slow"),
+            ("id-ID-GadisNeural", "-7%", "+5Hz")
+        );
+        assert_eq!(
+            resolve_teacher_voice("id", "boy", "normal"),
+            ("id-ID-ArdiNeural", "-2%", "+7Hz")
+        );
+        assert_eq!(
+            resolve_teacher_voice("en", "girl", "normal"),
+            ("en-US-JennyNeural", "-2%", "+4Hz")
+        );
+        assert_eq!(
+            resolve_teacher_voice("en", "boy", "slow"),
+            ("en-US-AndrewNeural", "-7%", "+5Hz")
+        );
+    }
+
+    #[test]
+    fn cache_key_matches_python_prewarmer_formula() {
+        let key = cache_key_for("id-ID-GadisNeural", "-7%", "+5Hz", "Indonesia");
+        assert_eq!(key.len(), 64);
+        assert!(key.chars().all(|c| c.is_ascii_hexdigit()));
+        // Deterministic for identical inputs and distinct when speed/text changes
+        assert_eq!(
+            key,
+            cache_key_for("id-ID-GadisNeural", "-7%", "+5Hz", "Indonesia")
+        );
+        assert_ne!(
+            key,
+            cache_key_for("id-ID-GadisNeural", "-2%", "+5Hz", "Indonesia")
+        );
+    }
+
+    #[test]
+    fn default_audio_cache_dir_points_to_repo_data_dir() {
+        if std::env::var("AUDIO_CACHE_DIR").is_err() {
+            let dir = resolve_audio_cache_dir();
+            assert!(
+                dir.ends_with("data/audio_cache"),
+                "expected data/audio_cache suffix, got {dir:?}"
+            );
+        }
+    }
 }
