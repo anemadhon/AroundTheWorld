@@ -15,6 +15,7 @@ import {
 import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
 import { api } from "@/lib/api";
 import { useProfile } from "@/context/ProfileContext";
+import { getMinExploreForChild } from "@/lib/gameRules";
 import { bi, primaryLang } from "@/lib/i18n";
 import type { ContinentSummary } from "@/types/api";
 
@@ -66,6 +67,7 @@ export default function ContinentModeHubPage() {
   const previewFlags = continent?.preview_iso2 ?? [];
   const totalFlags = continent?.total_flags ?? 0;
   const exploredCount = continent?.explored_count ?? 0;
+  const minRequired = getMinExploreForChild(profile);
   const exploredPercent =
     totalFlags > 0 ? Math.round((exploredCount / totalFlags) * 100) : 0;
 
@@ -146,13 +148,17 @@ export default function ContinentModeHubPage() {
                 {primaryLang(mode, "Tebak Bendera", "Guess the Flag")}
               </div>
               <div className="text-sm font-bold text-orange-100 md:text-lg lg:text-xl">
-                {exploredCount > 0
+                {exploredCount >= minRequired
                   ? primaryLang(
                       mode,
                       `Dari ${exploredCount} negara yang dijelajahi`,
                       `From ${exploredCount} explored flags`
                     )
-                  : bi(mode, "Jelajahi bendera dulu ya!", "Explore flags first!")}
+                  : primaryLang(
+                      mode,
+                      `Jelajahi min. ${minRequired} negara (${exploredCount}/${minRequired})`,
+                      `Explore ${minRequired}+ flags (${exploredCount}/${minRequired})`
+                    )}
               </div>
             </div>
           </TvFocusableButton>
@@ -167,13 +173,17 @@ export default function ContinentModeHubPage() {
                 {primaryLang(mode, "Kartu Memori", "Memory Match")}
               </div>
               <div className="text-sm font-bold text-emerald-100 md:text-lg lg:text-xl">
-                {exploredCount >= 2
+                {exploredCount >= minRequired
                   ? primaryLang(
                       mode,
                       `Dari ${exploredCount} negara • +1 Bintang`,
                       `From ${exploredCount} flags • +1 Star`
                     )
-                  : bi(mode, "Jelajahi min. 2 bendera", "Explore 2+ flags first")}
+                  : primaryLang(
+                      mode,
+                      `Jelajahi min. ${minRequired} negara (${exploredCount}/${minRequired})`,
+                      `Explore ${minRequired}+ flags (${exploredCount}/${minRequired})`
+                    )}
               </div>
             </div>
           </TvFocusableButton>

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
 import { FlagDisplay } from "@/components/FlagDisplay";
+import { ExploreAchievementModal } from "@/components/ExploreAchievementModal";
 import {
   BulbStoryIcon,
   CheckBadgeStoryIcon,
@@ -24,7 +25,7 @@ import {
   computeSubregionPins,
   type SubregionMapStyle,
 } from "@/lib/continentMaps";
-import type { FlagDetail, LevelSummary } from "@/types/api";
+import type { ExploreFlagResult, FlagDetail, LevelSummary } from "@/types/api";
 
 const CONTINENT_NAMES: Record<string, { id: string; en: string }> = {
   asia: { id: "Asia", en: "Asia" },
@@ -38,7 +39,7 @@ const CONTINENT_NAMES: Record<string, { id: string; en: string }> = {
 export default function Continent3DMapPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
-  const { profile } = useProfile();
+  const { profile, loading: profileLoading } = useProfile();
   const mode = profile.audio_mode;
 
   const [subregions, setSubregions] = useState<LevelSummary[]>([]);
@@ -48,6 +49,7 @@ export default function Continent3DMapPage() {
   const [hoveredSubId, setHoveredSubId] = useState<string | null>(null);
   const [activeFlag, setActiveFlag] = useState<FlagDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [achievement, setAchievement] = useState<ExploreFlagResult | null>(null);
 
   const mapConfig = CONTINENT_MAPS[params.slug] || CONTINENT_MAPS.asia;
   const cName = CONTINENT_NAMES[params.slug] || {
@@ -56,7 +58,7 @@ export default function Continent3DMapPage() {
   };
 
   useEffect(() => {
-    if (!params.slug) return;
+    if (!params.slug || profileLoading) return;
     setLoading(true);
     Promise.all([
       api.getContinentLevels(params.slug, profile.id),
@@ -90,7 +92,7 @@ export default function Continent3DMapPage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [params.slug, profile.id]);
+  }, [params.slug, profile.id, profileLoading]);
 
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
@@ -107,6 +109,7 @@ export default function Continent3DMapPage() {
   }, [selectedSubId, router, params.slug]);
 
   useTvSpatialNavigation({
+    enabled: !achievement,
     onBack: handleBack,
   });
 
@@ -189,7 +192,14 @@ export default function Continent3DMapPage() {
       next.add(flag.iso2);
       return next;
     });
-    api.exploreFlag(flag.iso2, profile.id).catch(() => {});
+    api
+      .exploreFlag(flag.iso2, profile.id)
+      .then((res) => {
+        if (res.achievement_unlocked) {
+          window.setTimeout(() => setAchievement(res), 650);
+        }
+      })
+      .catch(() => {});
   };
 
   return (
@@ -644,6 +654,15 @@ export default function Continent3DMapPage() {
             </div>
           )}
         </div>
+      )}
+
+      {achievement && (
+        <ExploreAchievementModal
+          continentSlug={params.slug}
+          continentName={cName}
+          result={achievement}
+          onClose={() => setAchievement(null)}
+        />
       )}
     </TvSafeFrame>
   );

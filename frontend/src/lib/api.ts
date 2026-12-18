@@ -4,6 +4,7 @@ import type {
   ChildProfile,
   ContinentSummary,
   DeviceCodeData,
+  ExploreFlagResult,
   FlagDetail,
   Gender,
   LearningSession,
@@ -124,7 +125,7 @@ export const api = {
     const id = childId || getActiveChildId();
     return apiFetch(`/flags/${encodeURIComponent(iso2)}?child_id=${id}`);
   },
-  exploreFlag(iso2: string, childId?: string): Promise<unknown> {
+  exploreFlag(iso2: string, childId?: string): Promise<ExploreFlagResult> {
     const id = childId || getActiveChildId();
     return apiFetch(`/children/${id}/explore/${iso2}`, { method: "POST" });
   },

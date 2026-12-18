@@ -18,6 +18,7 @@ import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
 import { api } from "@/lib/api";
 import { audioManager } from "@/lib/audio";
 import { useProfile } from "@/context/ProfileContext";
+import { getMinExploreForChild } from "@/lib/gameRules";
 import { bi, primaryLang } from "@/lib/i18n";
 import type { FlagDetail } from "@/types/api";
 
@@ -33,6 +34,7 @@ export default function ContinentMemoryMatchPage() {
   const router = useRouter();
   const { profile, loading: profileLoading, refreshProfile } = useProfile();
   const mode = profile.audio_mode;
+  const minRequired = getMinExploreForChild(profile);
 
   const [cards, setCards] = useState<MemoryCard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +68,7 @@ export default function ContinentMemoryMatchPage() {
       const explored = list.filter((f) => f.mastery_level >= 1);
       setExploredCount(explored.length);
 
-      if (explored.length < 2) {
+      if (explored.length < minRequired) {
         setCards([]);
         setOpenIndices([]);
         setBusy(false);
@@ -94,7 +96,7 @@ export default function ContinentMemoryMatchPage() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [params.slug, profile.age_group, profile.id, profileLoading]);
+  }, [params.slug, profile.age_group, profile.id, profileLoading, minRequired]);
 
   const handleShuffle = () => {
     if (shuffling) return;
@@ -217,18 +219,18 @@ export default function ContinentMemoryMatchPage() {
         <div className="flex flex-1 items-center justify-center font-display text-3xl text-slate-600">
           {bi(mode, "Menyiapkan Kartu Memori...", "Preparing Memory Match...")}
         </div>
-      ) : exploredCount < 2 ? (
+      ) : exploredCount < minRequired ? (
         <ExploreFirstCard
           mode={mode}
           title={bi(
             mode,
-            "Yuk Jelajah Minimal 2 Bendera!",
-            "Explore at Least 2 Flags First!"
+            `Yuk Jelajah Minimal ${minRequired} Bendera!`,
+            `Explore at Least ${minRequired} Flags First!`
           )}
           description={primaryLang(
             mode,
-            `Kartu Memori mengambil bendera yang sudah kamu jelajahi di Peta 3D (saat ini ${exploredCount}/2). Jelajahi dulu ya!`,
-            `Memory Match uses flags you have explored on the 3D Map (currently ${exploredCount}/2). Let's explore first!`
+            `Untuk usia ${profile.age_years} tahun, jelajahi minimal ${minRequired} negara di Peta 3D dulu ya (saat ini ${exploredCount}/${minRequired})!`,
+            `For age ${profile.age_years}, explore at least ${minRequired} countries on the 3D Map first (currently ${exploredCount}/${minRequired})!`
           )}
           onExplore={() => router.push(`/tv/map/${params.slug}`)}
           onBack={handleBack}

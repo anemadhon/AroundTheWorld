@@ -21,6 +21,7 @@ import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
 import { api } from "@/lib/api";
 import { audioManager } from "@/lib/audio";
 import { useProfile } from "@/context/ProfileContext";
+import { getMinExploreForChild } from "@/lib/gameRules";
 import { bi, primaryLang } from "@/lib/i18n";
 import type { LearningSession } from "@/types/api";
 
@@ -40,6 +41,7 @@ export function QuizEngine({
   const router = useRouter();
   const { profile, loading: profileLoading, refreshProfile } = useProfile();
   const langMode = profile.audio_mode;
+  const minRequired = getMinExploreForChild(profile);
 
   const [session, setSession] = useState<LearningSession | null>(null);
   const [qIndex, setQIndex] = useState(0);
@@ -85,7 +87,7 @@ export function QuizEngine({
 
     const sess = await api.startSession(mode, scope, profile.id);
     setSession(sess);
-  }, [mode, levelId, continentSlug, profile.id, profile.age_group, profileLoading]);
+  }, [mode, levelId, continentSlug, profile.id, profile.age_years, profile.age_group, profileLoading]);
 
   useEffect(() => {
     if (profileLoading) return;
@@ -269,14 +271,18 @@ export function QuizEngine({
           {bi(langMode, "Menyiapkan Kuis Seru...", "Preparing Fun Quiz...")}
         </div>
       ) : session.questions.length === 0 ? (
-        /* Empty state: child hasn't explored any flag in this continent yet */
+        /* Empty state: child hasn't explored enough flags for their age bracket yet */
         <ExploreFirstCard
           mode={langMode}
-          title={bi(langMode, "Yuk Jelajah Bendera Dulu!", "Explore Flags First!")}
+          title={bi(
+            langMode,
+            `Yuk Jelajah Minimal ${minRequired} Bendera!`,
+            `Explore at Least ${minRequired} Flags First!`
+          )}
           description={primaryLang(
             langMode,
-            "Soal Tebak Bendera diambil dari negara-negara yang sudah kamu jelajahi di Peta 3D. Makin banyak negara yang dijelajahi, makin banyak pilihan kuisnya!",
-            "Guess the Flag uses countries you have already explored on the 3D Map. The more flags you explore, the more choices unlock!"
+            `Untuk usia ${profile.age_years} tahun, kamu perlu menjelajahi minimal ${minRequired} negara di Peta 3D dulu agar Tebak Bendera terbuka!`,
+            `For age ${profile.age_years}, explore at least ${minRequired} countries on the 3D Map first to unlock Guess the Flag!`
           )}
           onExplore={() =>
             router.push(
