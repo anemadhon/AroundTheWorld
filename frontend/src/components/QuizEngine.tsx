@@ -38,7 +38,7 @@ export function QuizEngine({
   backHref,
 }: QuizEngineProps) {
   const router = useRouter();
-  const { profile, refreshProfile } = useProfile();
+  const { profile, loading: profileLoading, refreshProfile } = useProfile();
   const langMode = profile.audio_mode;
 
   const [session, setSession] = useState<LearningSession | null>(null);
@@ -67,6 +67,7 @@ export function QuizEngine({
   }, [router, backHref, mode]);
 
   const loadSession = useCallback(async () => {
+    if (profileLoading) return;
     setFinished(false);
     setQIndex(0);
     setWrongPicks([]);
@@ -84,12 +85,13 @@ export function QuizEngine({
 
     const sess = await api.startSession(mode, scope, profile.id);
     setSession(sess);
-  }, [mode, levelId, continentSlug, profile.id]);
+  }, [mode, levelId, continentSlug, profile.id, profile.age_group, profileLoading]);
 
   useEffect(() => {
+    if (profileLoading) return;
     loadSession().catch(() => {});
     return () => audioManager.stopSpeech();
-  }, [loadSession]);
+  }, [loadSession, profileLoading]);
 
   // Pre-warm instant joyful praise & victory voices for 0ms reaction on correct answers
   useEffect(() => {
@@ -156,14 +158,18 @@ export function QuizEngine({
       const minBannerDisplay = new Promise<void>((r) => window.setTimeout(r, 1100));
 
       try {
-        const res = await api.submitAttempt(session.session_id, {
-          question_index: currentQuestion.question_index,
-          target_iso2: currentQuestion.target_iso2,
-          selected_iso2: iso2,
-          wrong_attempts_before_correct: wrongPicks.length,
-          hint_used: hintUsed,
-          response_time_ms: elapsed,
-        });
+        const res = await api.submitAttempt(
+          session.session_id,
+          {
+            question_index: currentQuestion.question_index,
+            target_iso2: currentQuestion.target_iso2,
+            selected_iso2: iso2,
+            wrong_attempts_before_correct: wrongPicks.length,
+            hint_used: hintUsed,
+            response_time_ms: elapsed,
+          },
+          profile.id
+        );
         setEarnedStars((s) => s + (res.stars_earned || 0));
         if (res.flag_progress?.stamp_unlocked) {
           setStampBanner(
@@ -197,7 +203,7 @@ export function QuizEngine({
           profile.audio_mode,
           profile.ui_locale
         );
-        api.completeSession(session.session_id).catch(() => {});
+        api.completeSession(session.session_id, profile.id).catch(() => {});
         setFinished(true);
       }
     },
@@ -208,6 +214,7 @@ export function QuizEngine({
       finished,
       wrongPicks.length,
       langMode,
+      profile.id,
       profile.audio_mode,
       profile.ui_locale,
       profile.profile_completed,

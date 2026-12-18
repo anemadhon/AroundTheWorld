@@ -31,7 +31,7 @@ interface MemoryCard {
 export default function ContinentMemoryMatchPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
-  const { profile, refreshProfile } = useProfile();
+  const { profile, loading: profileLoading, refreshProfile } = useProfile();
   const mode = profile.audio_mode;
 
   const [cards, setCards] = useState<MemoryCard[]>([]);
@@ -58,7 +58,7 @@ export default function ContinentMemoryMatchPage() {
   });
 
   const setupBoard = React.useCallback(async (silent = false) => {
-    if (!params.slug) return;
+    if (!params.slug || profileLoading) return;
     if (!silent) setLoading(true);
     try {
       const list = await api.getFlagsByContinent(params.slug, profile.id);
@@ -94,7 +94,7 @@ export default function ContinentMemoryMatchPage() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [params.slug, profile.age_group, profile.id]);
+  }, [params.slug, profile.age_group, profile.id, profileLoading]);
 
   const handleShuffle = () => {
     if (shuffling) return;
@@ -118,8 +118,9 @@ export default function ContinentMemoryMatchPage() {
   };
 
   useEffect(() => {
+    if (profileLoading) return;
     setupBoard().catch(() => {});
-  }, [setupBoard]);
+  }, [setupBoard, profileLoading]);
 
   useEffect(() => {
     audioManager.prefetchGamePraises(
@@ -163,7 +164,7 @@ export default function ContinentMemoryMatchPage() {
             i === aIdx || i === bIdx ? { ...c, matched: true } : c
           );
           setCards(matchedDeck);
-          api.exploreFlag(nextCards[aIdx].flag.iso2).catch(() => {});
+          api.exploreFlag(nextCards[aIdx].flag.iso2, profile.id).catch(() => {});
           if (matchedDeck.every((c) => c.matched)) {
             audioManager.playSfx("fanfare");
             audioManager.speakVictoryCheer(
@@ -174,7 +175,7 @@ export default function ContinentMemoryMatchPage() {
             setWon(true);
             setEarnedStar(1);
             api
-              .completeMemoryMatch()
+              .completeMemoryMatch(profile.id)
               .then(() => refreshProfile())
               .catch(() => {});
           } else {
