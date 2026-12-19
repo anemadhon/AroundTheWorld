@@ -11,6 +11,8 @@ pub async fn live() -> Json<Value> {
 pub async fn ready(State(state): State<Arc<AppState>>) -> Json<Value> {
     Json(json!({
         "status": "ready",
+        "catalog_backend": state.catalog_repo.backend_name(),
+        "storage_backend": state.state_repo.backend_name(),
         "continents_loaded": state.catalog.continents.len(),
         "levels_loaded": state.catalog.levels.len(),
         "flags_loaded": state.catalog.flags.len(),

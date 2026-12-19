@@ -4,6 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HOST=0.0.0.0 \
     PORT=8788 \
+    MAIN_SERVICE_URL=http://main-service:8787 \
     AUDIO_CACHE_DIR=/data/audio_cache \
     AUTO_PREWARM=0
 

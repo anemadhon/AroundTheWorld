@@ -154,9 +154,11 @@ Buka di browser:
 | :--- | :--- | :--- | :--- |
 | Backend | `PORT` | `8080` *(pakai `8787` untuk dev)* | Port HTTP server Rust Axum |
 | Backend | `PAIR_BASE_URL` | `http://localhost:3000/pair` | Base URL yang ditanam di QR Pairing TV |
-| Backend | `STATE_FILE_PATH` | `data/runtime_state.json` | File penyimpanan profil & progres anak |
+| Backend | `STORAGE_BACKEND` | `json` | Implementasi `StateRepository` aktif (`json`, `memory`, siap `postgres`) |
+| Backend | `STATE_FILE_PATH` | `data/runtime_state.json` | File penyimpanan profil & progres anak saat `STORAGE_BACKEND=json` |
 | Backend | `AUDIO_SERVICE_URL` | `http://127.0.0.1:8788` | Endpoint `audio-service` untuk webhook `POST /v1/prewarm` saat profil anak baru dibuat (`disabled` untuk mematikan) |
 | Audio Service | `PORT` | `8788` | Port HTTP server FastAPI `audio-service` |
+| Audio Service | `MAIN_SERVICE_URL` | `http://127.0.0.1:8787` | Endpoint `main-service` untuk mengambil katalog bendera & profil aktif saat pre-warm (`disabled` untuk mematikan) |
 | Audio Service | `TTS_PROVIDER` | `edge` | Provider TTS aktif (pluggable adapter: `edge`, siap tambah `google`/`azure`/`openai`/`piper`) |
 | Audio Service | `AUDIO_CACHE_DIR` | `data/audio_cache` | Folder cache MP3 hasil sintesis TTS |
 | Audio Service | `AUTO_PREWARM` | `1` | Set `0` (atau `DISABLE_AUTO_PREWARM=1`) untuk menonaktifkan pre-warm saat startup |

@@ -16,7 +16,7 @@ def _resolve_default_cache_dir() -> Path:
     env_dir = os.environ.get("AUDIO_CACHE_DIR", "").strip()
     if env_dir:
         return Path(env_dir)
-    # In the monorepo layout, share <repo>/data/audio_cache for seamless existing cache reuse.
+    # In the monorepo layout, share <repo>/data/audio_cache for seamless local cache reuse.
     if (REPO_ROOT / "apps" / "frontend").exists() and (
         REPO_ROOT / "services" / "main-service"
     ).exists():
@@ -24,27 +24,11 @@ def _resolve_default_cache_dir() -> Path:
     return SERVICE_ROOT / "data" / "audio_cache"
 
 
-def _resolve_default_seed_path() -> Path | None:
-    env_seed = os.environ.get("SEED_FLAGS_PATH", "").strip()
-    if env_seed:
-        return Path(env_seed)
-    monorepo_seed = REPO_ROOT / "services" / "main-service" / "seed" / "world_flags_195.json"
-    if monorepo_seed.exists():
-        return monorepo_seed
-    local_seed = SERVICE_ROOT / "config" / "world_flags_195.json"
-    if local_seed.exists():
-        return local_seed
-    return None
-
-
-def _resolve_default_state_paths() -> list[Path]:
-    env_state = os.environ.get("RUNTIME_STATE_PATH", "").strip()
-    if env_state:
-        return [Path(env_state)]
-    return [
-        REPO_ROOT / "data" / "runtime_state.json",
-        REPO_ROOT / "services" / "main-service" / "data" / "runtime_state.json",
-    ]
+def _resolve_main_service_url() -> str | None:
+    raw = os.environ.get("MAIN_SERVICE_URL", "http://127.0.0.1:8787").strip().rstrip("/")
+    if not raw or raw.lower() in {"disabled", "off", "none"}:
+        return None
+    return raw
 
 
 def _resolve_auto_prewarm() -> bool:
@@ -70,8 +54,7 @@ class Settings:
             )
         )
     )
-    seed_flags_path: Path | None = field(default_factory=_resolve_default_seed_path)
-    runtime_state_paths: list[Path] = field(default_factory=_resolve_default_state_paths)
+    main_service_url: str | None = field(default_factory=_resolve_main_service_url)
     synthesis_timeout_secs: float = field(
         default_factory=lambda: float(os.environ.get("TTS_TIMEOUT_SECS", "12.0"))
     )

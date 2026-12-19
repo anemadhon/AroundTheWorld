@@ -1,4 +1,8 @@
-use around_the_world_backend::{api::build_router, state::AppState};
+use around_the_world_backend::{
+    api::build_router,
+    state::AppState,
+    storage::{SeedCatalogRepository, build_state_repository_from_env},
+};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -26,11 +30,19 @@ async fn main() {
         .map(PathBuf::from)
         .unwrap_or_else(|_| PathBuf::from("data/runtime_state.json"));
 
-    let state = Arc::new(AppState::load(pair_base_url, state_path));
+    let catalog_repo = Arc::new(SeedCatalogRepository::load_embedded());
+    let state_repo = build_state_repository_from_env(state_path);
+    let state = Arc::new(AppState::with_repositories(
+        pair_base_url,
+        catalog_repo,
+        state_repo,
+    ));
     tracing::info!(
         continents = state.catalog.continents.len(),
         levels = state.catalog.levels.len(),
         flags = state.catalog.flags.len(),
+        catalog_backend = state.catalog_repo.backend_name(),
+        storage_backend = state.state_repo.backend_name(),
         "Loaded AroundTheWorld 195-country bilingual catalog into memory"
     );
 

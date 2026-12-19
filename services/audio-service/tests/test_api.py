@@ -13,8 +13,7 @@ def _make_client(tmp_path: Path, provider: FakeProvider | None = None) -> TestCl
     settings = Settings(
         cache_dir=tmp_path,
         auto_prewarm=False,
-        seed_flags_path=None,
-        runtime_state_paths=[],
+        main_service_url=None,
     )
     app = create_app(
         settings=settings,
