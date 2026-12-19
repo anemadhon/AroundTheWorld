@@ -5,7 +5,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = SERVICE_ROOT.parent
+REPO_ROOT = (
+    SERVICE_ROOT.parents[1]
+    if SERVICE_ROOT.parent.name == "services"
+    else SERVICE_ROOT.parent
+)
 
 
 def _resolve_default_cache_dir() -> Path:
@@ -13,7 +17,9 @@ def _resolve_default_cache_dir() -> Path:
     if env_dir:
         return Path(env_dir)
     # In the monorepo layout, share <repo>/data/audio_cache for seamless existing cache reuse.
-    if (REPO_ROOT / "frontend").exists() and (REPO_ROOT / "backend").exists():
+    if (REPO_ROOT / "apps" / "frontend").exists() and (
+        REPO_ROOT / "services" / "main-service"
+    ).exists():
         return REPO_ROOT / "data" / "audio_cache"
     return SERVICE_ROOT / "data" / "audio_cache"
 
@@ -22,7 +28,7 @@ def _resolve_default_seed_path() -> Path | None:
     env_seed = os.environ.get("SEED_FLAGS_PATH", "").strip()
     if env_seed:
         return Path(env_seed)
-    monorepo_seed = REPO_ROOT / "backend" / "seed" / "world_flags_195.json"
+    monorepo_seed = REPO_ROOT / "services" / "main-service" / "seed" / "world_flags_195.json"
     if monorepo_seed.exists():
         return monorepo_seed
     local_seed = SERVICE_ROOT / "config" / "world_flags_195.json"
@@ -37,7 +43,7 @@ def _resolve_default_state_paths() -> list[Path]:
         return [Path(env_state)]
     return [
         REPO_ROOT / "data" / "runtime_state.json",
-        REPO_ROOT / "backend" / "data" / "runtime_state.json",
+        REPO_ROOT / "services" / "main-service" / "data" / "runtime_state.json",
     ]
 
 

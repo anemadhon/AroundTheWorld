@@ -30,9 +30,9 @@ Dokumen ini adalah titik masuk utama **AroundTheWorld**, aplikasi edukasi intera
 | Tool | Versi Minimal | Kegunaan | Cek Versi |
 | :--- | :--- | :--- | :--- |
 | **Git** | terbaru | Clone & kolaborasi repo | `git --version` |
-| **Rust & Cargo** | 1.80+ | Menjalankan & test Backend (`backend/`) | `rustc --version` |
-| **Node.js & npm** | Node 20+ | Menjalankan & build Frontend (`frontend/`) | `node -v && npm -v` |
-| **Python 3** *(direkomendasikan)* | 3.10+ | Menjalankan `audio-service/` (FastAPI + Neural TTS) | `python3 --version` |
+| **Rust & Cargo** | 1.80+ | Menjalankan & test Main Service (`services/main-service/`) | `rustc --version` |
+| **Node.js & npm** | Node 20+ | Menjalankan & build Frontend (`apps/frontend/`) | `node -v && npm -v` |
+| **Python 3** *(direkomendasikan)* | 3.10+ | Menjalankan Audio Service (`services/audio-service/`) | `python3 --version` |
 
 > **Catatan:** Jika `audio-service` tidak dijalankan, aplikasi tetap bisa jalan penuh — frontend otomatis *fallback* ke Web Speech API bawaan browser.
 
@@ -43,21 +43,21 @@ git clone https://github.com/anemadhon/AroundTheWorld.git
 cd AroundTheWorld
 ```
 
-### Step 2 — Jalankan Main Backend (Rust + Axum, Port `8787`)
+### Step 2 — Jalankan Main Service (Rust + Axum, Port `8787`)
 
 Buka **Terminal 1**:
 
-> Next.js secara default mem-proxy `/api/v1/*` ke `http://127.0.0.1:8787`, jadi pastikan backend dijalankan dengan `PORT=8787`. Backend Rust tidak lagi membutuhkan Python.
+> Next.js secara default mem-proxy `/api/v1/*` ke `http://127.0.0.1:8787`, jadi pastikan main service dijalankan dengan `PORT=8787`. Main service Rust tidak membutuhkan Python.
 
 **macOS / Linux:**
 ```bash
-cd backend
+cd services/main-service
 PORT=8787 cargo run
 ```
 
 **Windows (PowerShell):**
 ```powershell
-cd backend
+cd services/main-service
 $env:PORT=8787
 cargo run
 ```
@@ -76,14 +76,14 @@ Buka **Terminal 2**:
 
 **macOS / Linux:**
 ```bash
-cd audio-service
+cd services/audio-service
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip -r requirements.txt
 ```
 
 **Windows (PowerShell):**
 ```powershell
-cd audio-service
+cd services/audio-service
 py -m venv .venv
 .\.venv\Scripts\pip.exe install --upgrade pip -r requirements.txt
 ```
@@ -92,28 +92,28 @@ py -m venv .venv
 
 **macOS / Linux:**
 ```bash
-# di dalam folder audio-service/
+# di dalam folder services/audio-service/
 .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8788
 ```
 
 **Windows (PowerShell):**
 ```powershell
-# di dalam folder audio-service/
+# di dalam folder services/audio-service/
 .\.venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8788
 ```
 
-*(Saat dijalankan, `audio-service` otomatis mem-prewarm klip suara yang belum ada di `data/audio_cache/` secara non-blocking di background, dan juga menerima webhook `POST /v1/prewarm` dari Backend Rust ketika profil anak baru dibuat. Kamu juga bisa menjalankannya via Docker menggunakan `audio-service/Dockerfile`.)*
+*(Saat dijalankan, `audio-service` otomatis mem-prewarm klip suara yang belum ada di `data/audio_cache/` secara non-blocking di background, dan juga menerima webhook `POST /v1/prewarm` dari Main Service Rust ketika profil anak baru dibuat. Kamu juga bisa menjalankannya via Docker menggunakan `services/audio-service/Dockerfile`.)*
 
 ### Step 4 — Setup & Jalankan Frontend (Next.js, Port `3000` / `3005`)
 
 Buka **Terminal 3**:
 
 ```bash
-cd frontend
+cd apps/frontend
 npm install
 ```
 
-> **Info Aset Bendera:** Folder `frontend/public/flags/` sengaja di-ignore oleh `.gitignore` karena berisi 278 SVG hasil salinan dari paket npm `flag-icons`. Script `postinstall` di `frontend/package.json` **otomatis** menjalankan `npm run sync-flags` setelah `npm install`. Jika gambar bendera belum muncul, jalankan manual:
+> **Info Aset Bendera:** Folder `apps/frontend/public/flags/` sengaja di-ignore oleh `.gitignore` karena berisi 278 SVG hasil salinan dari paket npm `flag-icons`. Script `postinstall` di `apps/frontend/package.json` **otomatis** menjalankan `npm run sync-flags` setelah `npm install`. Jika gambar bendera belum muncul, jalankan manual:
 > ```bash
 > npm run sync-flags
 > ```
@@ -135,12 +135,12 @@ Buka di browser:
    - **Windows**: `ipconfig` (lihat *IPv4 Address*)
 2. Jalankan Frontend agar menerima koneksi jaringan lokal:
    ```bash
-   cd frontend
+   cd apps/frontend
    npm run dev -- -H 0.0.0.0 -p 3000
    ```
-3. *(Opsional untuk QR Pairing agar URL QR mengarah ke IP LAN)* jalankan Backend dengan `PAIR_BASE_URL`:
+3. *(Opsional untuk QR Pairing agar URL QR mengarah ke IP LAN)* jalankan Main Service dengan `PAIR_BASE_URL`:
    ```bash
-   cd backend
+   cd services/main-service
    PORT=8787 PAIR_BASE_URL="http://192.168.1.15:3000/pair" cargo run
    ```
 4. Buka di browser HP / Tablet / Android TV:
@@ -167,55 +167,57 @@ Buka di browser:
 
 | Masalah | Solusi |
 | :--- | :--- |
-| **Gambar bendera kosong / 404** | Jalankan `cd frontend && npm run sync-flags` (atau `npm install` ulang). |
-| **Kuis / profil gagal dimuat (`ECONNREFUSED`)** | Pastikan Backend Rust menyala di port **`8787`** (`PORT=8787 cargo run`), bukan `8080`. |
-| **Suara TTS kaku / jatuh ke suara browser** | Pastikan `audio-service` menyala di port **`8788`** dan `audio-service/.venv` sudah terpasang (`pip install -r requirements.txt`). |
-| **Windows `cp` gagal saat `sync-flags`** | Jalankan via **Git Bash** atau salin manual `frontend/node_modules/flag-icons/flags/4x3/*.svg` ke `frontend/public/flags/`. |
+| **Gambar bendera kosong / 404** | Jalankan `cd apps/frontend && npm run sync-flags` (atau `npm install` ulang). |
+| **Kuis / profil gagal dimuat (`ECONNREFUSED`)** | Pastikan Main Service Rust menyala di port **`8787`** (`PORT=8787 cargo run`), bukan `8080`. |
+| **Suara TTS kaku / jatuh ke suara browser** | Pastikan `audio-service` menyala di port **`8788`** dan `services/audio-service/.venv` sudah terpasang (`pip install -r requirements.txt`). |
+| **Windows `cp` gagal saat `sync-flags`** | Jalankan via **Git Bash** atau salin manual `apps/frontend/node_modules/flag-icons/flags/4x3/*.svg` ke `apps/frontend/public/flags/`. |
 
 ---
 
 ## 3. Panduan Kolaborator (Workflow & Desain)
 
 ### Cek Kualitas Sebelum Commit / Push
-- **Backend**: `cd backend && cargo test`
-- **Audio Service**: `cd audio-service && .venv/bin/pytest`
-- **Frontend**: `cd frontend && npx tsc --noEmit && npm run build`
+- **Main Service**: `cd services/main-service && cargo test`
+- **Audio Service**: `cd services/audio-service && .venv/bin/pytest`
+- **Frontend**: `cd apps/frontend && npx tsc --noEmit && npm run build`
 
 ### Alur Git Singkat
 1. Tarik update terbaru: `git pull origin main`
 2. Buat branch fitur/fix *(atau commit rapi dengan prefix `feat:`, `fix:`, `perf:`, `docs:`)*: `git checkout -b feat/nama-fitur`
-3. Folder `data/` dan `frontend/public/flags/` otomatis diabaikan `.gitignore` agar repo tetap ringan.
+3. Folder `data/` dan `apps/frontend/public/flags/` otomatis diabaikan `.gitignore` agar repo tetap ringan.
 
-### Sinkronisasi Desain FigCraft (`frontend/design/`)
-- File desain tersedia di [`frontend/design/AroundTheWorld-AndroidTV-v2.figcraft`](./frontend/design/AroundTheWorld-AndroidTV-v2.figcraft) dan [`frontend/design/AroundTheWorld-Mobile-Tablet.figcraft`](./frontend/design/AroundTheWorld-Mobile-Tablet.figcraft).
+### Sinkronisasi Desain FigCraft (`apps/frontend/design/`)
+- File desain tersedia di [`apps/frontend/design/AroundTheWorld-AndroidTV-v2.figcraft`](./apps/frontend/design/AroundTheWorld-AndroidTV-v2.figcraft) dan [`apps/frontend/design/AroundTheWorld-Mobile-Tablet.figcraft`](./apps/frontend/design/AroundTheWorld-Mobile-Tablet.figcraft).
 - **Konvensi Tim:** Setiap ada perubahan UI di kode yang belum digambar ulang di mockup `.figcraft`, tambahkan catatan di board **Design Changelog Notes** pada file `.figcraft` terkait agar desain dan kode selalu sinkron.
 
 ---
 
-## 4. Struktur Repositori (Pemisahan Main BE, Audio Service, & FE)
+## 4. Struktur Repositori (Monorepo `apps/` & `services/`)
 
-Repositori dipisahkan secara tegas antara **Main Backend (`backend/`)**, **Standalone Audio Service (`audio-service/`)**, dan **Frontend (`frontend/`)**. Pembungkus tipis Android TV (*Kotlin WebView Shell*) diletakkan di dalam `frontend/android-tv/` agar tetap menjadi satu kesatuan distribusi sisi klien tanpa mencampur kode Backend maupun Audio Service.
+Repositori disusun mengikuti standar monorepo dengan pemisahan jelas antara **Apps (`apps/`)** dan **Services (`services/`)**. Pembungkus tipis Android TV (*Kotlin WebView Shell*) berada di dalam `apps/frontend/android-tv/` karena berbagi desain responsif & UI yang sama dengan web/mobile.
 
 ```text
 AroundTheWorld/
-├── README.md                                  # Ringkasan proyek, panduan install, arsitektur, & roadmap
+├── README.md                                        # Ringkasan proyek, panduan install, arsitektur, & roadmap
 ├── docs/
-│   ├── PRODUCT_AND_PEDAGOGY.md                # Desain pembelajaran anak 3–7 thn, kurikulum 195 negara, bilingual ID/EN
-│   └── API_CONTRACT.md                        # Kontrak REST API bersama (FE <-> BE), termasuk TV QR Device Pairing
-├── backend/                                   # Main Backend murni (Rust + Axum + Tokio, port 8787)
-│   ├── src/                                   # API handlers, katalog 195 negara, quiz & mastery engine, prewarm webhook
-│   ├── tests/                                 # Integration tests API
-│   └── docs/TECHNICAL_SPEC.md                 # Dokumen teknis lengkap Backend
-├── audio-service/                             # Standalone Audio/TTS Microservice (FastAPI + pluggable providers, port 8788)
-│   ├── app/                                   # FastAPI routes, normalizer, cache abstraction, provider adapters, prewarmer
-│   ├── config/tts_pronunciation_id.json       # Kamus normalisasi pelafalan Indonesia
-│   ├── tests/                                 # Pytest unit & HTTP endpoint tests
-│   └── Dockerfile                             # Container image mandiri siap deploy
-└── frontend/                                  # Aplikasi Next.js 15 (Android TV + Tablet + Mobile) + Android TV Shell
-    ├── src/                                   # Halaman App Router, komponen, StoryIcons, Peta 3D Benua & Negara
-    ├── design/                                # File desain FigCraft (Android TV v2 & Mobile/Tablet)
-    ├── android-tv/                            # Pembungkus Kotlin Android TV WebView (LEANBACK_LAUNCHER)
-    └── docs/TECHNICAL_SPEC.md                 # Dokumen teknis lengkap Frontend & Android TV
+│   ├── PRODUCT_AND_PEDAGOGY.md                      # Desain pembelajaran anak 3–7 thn, kurikulum 195 negara, bilingual ID/EN
+│   └── API_CONTRACT.md                              # Kontrak REST API bersama (FE <-> BE), termasuk TV QR Device Pairing
+├── apps/
+│   └── frontend/                                    # Aplikasi Next.js 15 (Android TV + Tablet + Mobile) + Android TV Shell
+│       ├── src/                                     # Halaman App Router, komponen, StoryIcons, Peta 3D Benua & Negara
+│       ├── design/                                  # File desain FigCraft (Android TV v2 & Mobile/Tablet)
+│       ├── android-tv/                              # Pembungkus Kotlin Android TV WebView (LEANBACK_LAUNCHER)
+│       └── docs/TECHNICAL_SPEC.md                   # Dokumen teknis lengkap Frontend & Android TV
+└── services/
+    ├── main-service/                                # Main Backend murni (Rust + Axum + Tokio, port 8787)
+    │   ├── src/                                     # API handlers, katalog 195 negara, quiz & mastery engine, prewarm webhook
+    │   ├── tests/                                   # Integration tests API
+    │   └── docs/TECHNICAL_SPEC.md                   # Dokumen teknis lengkap Main Service
+    └── audio-service/                               # Standalone Audio/TTS Microservice (FastAPI + pluggable providers, port 8788)
+        ├── app/                                     # FastAPI routes, normalizer, cache abstraction, provider adapters, prewarmer
+        ├── config/tts_pronunciation_id.json         # Kamus normalisasi pelafalan Indonesia
+        ├── tests/                                   # Pytest unit & HTTP endpoint tests
+        └── Dockerfile                               # Container image mandiri siap deploy
 ```
 
 ---
@@ -226,9 +228,9 @@ AroundTheWorld/
 | :--- | :--- | :--- |
 | **Desain Produk & Pedagogi Anak (TV)** | Metode hafalan anak 3–7 thn di layar TV, navigasi remote D-Pad, mode bilingual ID/EN, & *Parental Gate* | [`docs/PRODUCT_AND_PEDAGOGY.md`](./docs/PRODUCT_AND_PEDAGOGY.md) |
 | **Kontrak API (FE ↔ BE)** | Endpoint REST, **QR Device Code Login** untuk TV, profil anak bilingual, katalog bendera, & sesi main | [`docs/API_CONTRACT.md`](./docs/API_CONTRACT.md) |
-| **Spesifikasi Teknis Backend (Rust)** | Arsitektur Axum, skema data (`device_codes`, bilingual audio), algoritma *Spaced Repetition* & *Smart Distractor* | [`backend/docs/TECHNICAL_SPEC.md`](./backend/docs/TECHNICAL_SPEC.md) |
-| **Spesifikasi Teknis Frontend (Next.js + Android TV)** | 10-Foot UI, *D-Pad Spatial Navigation*, pembungkus Android TV WebView (`LEANBACK_LAUNCHER`), *Audio Queue* bilingual, & optimasi perangkat TV | [`frontend/docs/TECHNICAL_SPEC.md`](./frontend/docs/TECHNICAL_SPEC.md) |
-| **Panduan Android TV Wrapper** | Build & instalasi pembungkus Kotlin WebView ke perangkat Android TV / Google TV | [`frontend/android-tv/README.md`](./frontend/android-tv/README.md) |
+| **Spesifikasi Teknis Main Service (Rust)** | Arsitektur Axum, skema data (`device_codes`, bilingual audio), algoritma *Spaced Repetition* & *Smart Distractor* | [`services/main-service/docs/TECHNICAL_SPEC.md`](./services/main-service/docs/TECHNICAL_SPEC.md) |
+| **Spesifikasi Teknis Frontend (Next.js + Android TV)** | 10-Foot UI, *D-Pad Spatial Navigation*, pembungkus Android TV WebView (`LEANBACK_LAUNCHER`), *Audio Queue* bilingual, & optimasi perangkat TV | [`apps/frontend/docs/TECHNICAL_SPEC.md`](./apps/frontend/docs/TECHNICAL_SPEC.md) |
+| **Panduan Android TV Wrapper** | Build & instalasi pembungkus Kotlin WebView ke perangkat Android TV / Google TV | [`apps/frontend/android-tv/README.md`](./apps/frontend/android-tv/README.md) |
 
 ---
 

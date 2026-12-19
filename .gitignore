@@ -7,28 +7,27 @@ Thumbs.db
 
 # Runtime state, TTS audio cache & local env secrets
 /data/
-backend/data/
+services/main-service/data/
+services/audio-service/data/
 .env
 .env*.local
 
-# Rust backend build & Audio Service Python venv
-backend/target/
-backend/.venv-tts/
-audio-service/.venv/
-audio-service/.pytest_cache/
-audio-service/data/
+# Rust main-service build & Audio Service Python venv
+services/main-service/target/
+services/audio-service/.venv/
+services/audio-service/.pytest_cache/
 **/__pycache__/
 *.pyc
 
 # Next.js frontend build & generated assets
-frontend/node_modules/
-frontend/.next/
-frontend/out/
-frontend/public/flags/
-frontend/*.tsbuildinfo
-frontend/next-env.d.ts
+apps/frontend/node_modules/
+apps/frontend/.next/
+apps/frontend/out/
+apps/frontend/public/flags/
+apps/frontend/*.tsbuildinfo
+apps/frontend/next-env.d.ts
 
 # Android TV Gradle build outputs
-frontend/android-tv/.gradle/
-frontend/android-tv/build/
-frontend/android-tv/app/build/
+apps/frontend/android-tv/.gradle/
+apps/frontend/android-tv/build/
+apps/frontend/android-tv/app/build/
