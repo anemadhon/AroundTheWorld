@@ -41,7 +41,12 @@ export function TopHud({
 }: TopHudProps) {
   const router = useRouter();
   const { profile, cycleAudioMode, openProfileModal, openStarsModal } = useProfile();
-  const [muted, setMuted] = React.useState(false);
+  const [muted, setMuted] = React.useState(() => audioManager.isMuted());
+
+  React.useEffect(() => {
+    setMuted(audioManager.isMuted());
+    return audioManager.subscribeMute(setMuted);
+  }, []);
 
   const displayHomeIcon = showHomeIcon ?? showBack;
 
