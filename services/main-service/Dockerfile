@@ -28,6 +28,7 @@ RUN apt-get update && \
     chown -R appuser:appuser /data
 
 ENV PORT=8787 \
+    STORAGE_BACKEND=json \
     STATE_FILE_PATH=/data/runtime_state.json \
     IDENTITY_SERVICE_URL=http://edtech-identity-service:8786 \
     AUDIO_SERVICE_URL=http://edtech-audio-service:8788 \
@@ -41,6 +42,6 @@ VOLUME ["/data"]
 EXPOSE 8787
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8787/health/live || exit 1
+    CMD sh -c 'curl -fsS http://127.0.0.1:${PORT:-8787}/health/live || exit 1'
 
 CMD ["around-the-world-backend"]
