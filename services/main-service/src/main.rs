@@ -38,9 +38,6 @@ async fn main() {
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     tracing::info!("AroundTheWorld Rust backend listening on http://{addr}");
 
-    // Non-blocking background pre-warm for any missing TTS audio clips on fresh installs
-    around_the_world_backend::api::tts::spawn_background_prewarm();
-
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .expect("failed to bind TCP listener");
