@@ -11,14 +11,11 @@ Thumbs.db
 # Runtime state, TTS audio cache & local env secrets
 /data/
 services/main-service/data/
-services/audio-service/data/
 .env
 .env*.local
 
-# Rust main-service build & Audio Service Python venv
+# Rust main-service build
 services/main-service/target/
-services/audio-service/.venv/
-services/audio-service/.pytest_cache/
 **/__pycache__/
 *.pyc
 

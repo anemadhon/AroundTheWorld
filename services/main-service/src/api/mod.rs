@@ -1,7 +1,7 @@
 pub mod audio_webhook;
 pub mod curriculum;
-pub mod device_auth;
 pub mod health;
+pub mod identity_client;
 pub mod learning;
 
 use axum::{
@@ -30,11 +30,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route("/flags", get(curriculum::list_flags))
         .route("/flags/{iso2}", get(curriculum::get_flag))
-        // Android TV QR Device Pairing
-        .route("/auth/device/code", post(device_auth::request_device_code))
-        .route("/auth/device/approve", post(device_auth::approve_device_code))
-        .route("/auth/device/token", post(device_auth::poll_device_token))
-        // Child Profiles, Learning Sessions, Passport & Parent Report
+        // Child Profiles (federated with edtech-identity-service), Learning Sessions, Passport & Parent Report
         .route(
             "/children",
             get(learning::list_children)

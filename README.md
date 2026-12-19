@@ -32,7 +32,7 @@ Dokumen ini adalah titik masuk utama **AroundTheWorld**, aplikasi edukasi intera
 | **Git** | terbaru | Clone & kolaborasi repo | `git --version` |
 | **Rust & Cargo** | 1.80+ | Menjalankan & test Main Service (`services/main-service/`) | `rustc --version` |
 | **Node.js & npm** | Node 20+ | Menjalankan & build Frontend (`apps/frontend/`) | `node -v && npm -v` |
-| **Python 3** *(direkomendasikan)* | 3.10+ | Menjalankan Audio Service (`services/audio-service/`) | `python3 --version` |
+| **Shared Platform Services** *(opsional untuk dev)* | — | [`edtech-audio-service`](https://github.com/anemadhon/edtech-audio-service) (`:8788`, Python) & [`edtech-identity-service`](https://github.com/anemadhon/edtech-identity-service) (`:8786`, Go) | — |
 
 > **Catatan:** Jika `audio-service` tidak dijalankan, aplikasi tetap bisa jalan penuh — frontend otomatis *fallback* ke Web Speech API bawaan browser.
 
@@ -68,43 +68,24 @@ INFO around_the_world_backend: Loaded AroundTheWorld 195-country bilingual catal
 INFO around_the_world_backend: AroundTheWorld Rust backend listening on http://0.0.0.0:8787
 ```
 
-### Step 3 — Setup & Jalankan Audio Service (Python FastAPI + Pluggable TTS, Port `8788`)
+### Step 3 — Jalankan Shared Platform Services *(Direkomendasikan)*
 
-Buka **Terminal 2**:
+Audio TTS dan manajemen Profil Anak + QR Pairing kini berada di 2 repo platform bersama agar bisa dipakai lintas proyek (`AroundTheWorld`, `IslandOfWord`, dll):
 
-#### 3a. Setup Python Virtual Environment *(sekali saja)*
+- **Shared Audio Service (`edtech-audio-service`, Port `8788`)**:
+  ```bash
+  cd ../edtech-audio-service
+  .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8788
+  ```
+- **Shared Identity Service (`edtech-identity-service`, Port `8786`)**:
+  ```bash
+  cd ../edtech-identity-service
+  PORT=8786 PAIR_BASE_URL="http://localhost:3005/pair" go run ./cmd/server
+  ```
 
-**macOS / Linux:**
-```bash
-cd services/audio-service
-python3 -m venv .venv
-.venv/bin/pip install --upgrade pip -r requirements.txt
-```
+*(Jika tidak dijalankan, `main-service` otomatis fallback ke penyimpanan profil lokal dan frontend otomatis fallback ke Web Speech API browser.)*
 
-**Windows (PowerShell):**
-```powershell
-cd services/audio-service
-py -m venv .venv
-.\.venv\Scripts\pip.exe install --upgrade pip -r requirements.txt
-```
-
-#### 3b. Jalankan Audio Service di Port `8788`
-
-**macOS / Linux:**
-```bash
-# di dalam folder services/audio-service/
-.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8788
-```
-
-**Windows (PowerShell):**
-```powershell
-# di dalam folder services/audio-service/
-.\.venv\Scripts\uvicorn.exe app.main:app --host 0.0.0.0 --port 8788
-```
-
-*(Saat dijalankan, `audio-service` otomatis mem-prewarm klip suara yang belum ada di `data/audio_cache/` secara non-blocking di background, dan juga menerima webhook `POST /v1/prewarm` dari Main Service Rust ketika profil anak baru dibuat. Kamu juga bisa menjalankannya via Docker menggunakan `services/audio-service/Dockerfile`.)*
-
-### Step 4 — Setup & Jalankan Frontend (Next.js, Port `3000` / `3005`)
+### Step 4 — Setup & Jalankan Frontend (Next.js, Port `3005` / `3000`)
 
 Buka **Terminal 3**:
 
@@ -153,17 +134,13 @@ Buka di browser:
 | Lokasi | Variabel | Default | Fungsi |
 | :--- | :--- | :--- | :--- |
 | Backend | `PORT` | `8080` *(pakai `8787` untuk dev)* | Port HTTP server Rust Axum |
-| Backend | `PAIR_BASE_URL` | `http://localhost:3000/pair` | Base URL yang ditanam di QR Pairing TV |
 | Backend | `STORAGE_BACKEND` | `json` | Implementasi `StateRepository` aktif (`json`, `memory`, siap `postgres`) |
-| Backend | `STATE_FILE_PATH` | `data/runtime_state.json` | File penyimpanan profil & progres anak saat `STORAGE_BACKEND=json` |
-| Backend | `AUDIO_SERVICE_URL` | `http://127.0.0.1:8788` | Endpoint `audio-service` untuk webhook `POST /v1/prewarm` saat profil anak baru dibuat (`disabled` untuk mematikan) |
-| Audio Service | `PORT` | `8788` | Port HTTP server FastAPI `audio-service` |
-| Audio Service | `MAIN_SERVICE_URL` | `http://127.0.0.1:8787` | Endpoint `main-service` untuk mengambil katalog bendera & profil aktif saat pre-warm (`disabled` untuk mematikan) |
-| Audio Service | `TTS_PROVIDER` | `edge` | Provider TTS aktif (pluggable adapter: `edge`, siap tambah `google`/`azure`/`openai`/`piper`) |
-| Audio Service | `AUDIO_CACHE_DIR` | `data/audio_cache` | Folder cache MP3 hasil sintesis TTS |
-| Audio Service | `AUTO_PREWARM` | `1` | Set `0` (atau `DISABLE_AUTO_PREWARM=1`) untuk menonaktifkan pre-warm saat startup |
+| Backend | `STATE_FILE_PATH` | `data/runtime_state.json` | File penyimpanan progres & bintang anak saat `STORAGE_BACKEND=json` |
+| Backend | `IDENTITY_SERVICE_URL` | `http://127.0.0.1:8786` | Endpoint `edtech-identity-service` untuk sinkronisasi profil anak (`disabled` untuk fallback lokal) |
+| Backend | `AUDIO_SERVICE_URL` | `http://127.0.0.1:8788` | Endpoint `edtech-audio-service` untuk webhook `POST /v1/prewarm` (`disabled` untuk mematikan) |
 | Frontend | `BACKEND_INTERNAL_URL` | `http://127.0.0.1:8787` | Target rewrite `/api/v1/*` di `next.config.ts` |
 | Frontend | `AUDIO_SERVICE_URL` | `http://127.0.0.1:8788` | Target rewrite `/api/v1/tts*` di `next.config.ts` |
+| Frontend | `IDENTITY_SERVICE_URL` | `http://127.0.0.1:8786` | Target rewrite `/api/v1/auth/device/*` di `next.config.ts` |
 
 ### Troubleshooting Cepat
 
@@ -180,7 +157,6 @@ Buka di browser:
 
 ### Cek Kualitas Sebelum Commit / Push
 - **Main Service**: `cd services/main-service && cargo test`
-- **Audio Service**: `cd services/audio-service && .venv/bin/pytest`
 - **Frontend**: `cd apps/frontend && npx tsc --noEmit && npm run build`
 
 ### Alur Git Singkat
@@ -211,16 +187,13 @@ AroundTheWorld/
 │       ├── android-tv/                              # Pembungkus Kotlin Android TV WebView (LEANBACK_LAUNCHER)
 │       └── docs/TECHNICAL_SPEC.md                   # Dokumen teknis lengkap Frontend & Android TV
 └── services/
-    ├── main-service/                                # Main Backend murni (Rust + Axum + Tokio, port 8787)
-    │   ├── src/                                     # API handlers, katalog 195 negara, quiz & mastery engine, prewarm webhook
-    │   ├── tests/                                   # Integration tests API
-    │   └── docs/TECHNICAL_SPEC.md                   # Dokumen teknis lengkap Main Service
-    └── audio-service/                               # Standalone Audio/TTS Microservice (FastAPI + pluggable providers, port 8788)
-        ├── app/                                     # FastAPI routes, normalizer, cache abstraction, provider adapters, prewarmer
-        ├── config/tts_pronunciation_id.json         # Kamus normalisasi pelafalan Indonesia
-        ├── tests/                                   # Pytest unit & HTTP endpoint tests
-        └── Dockerfile                               # Container image mandiri siap deploy
+    └── main-service/                                # Main Backend murni (Rust + Axum + Tokio, port 8787)
+        ├── src/                                     # API handlers, katalog 195 negara, quiz & mastery engine, Repository Pattern, identity & audio clients
+        ├── tests/                                   # Integration tests API
+        ├── Dockerfile                               # Container image mandiri siap deploy
+        └── docs/TECHNICAL_SPEC.md                   # Dokumen teknis lengkap Main Service
 ```
+*(Layanan bersama `edtech-audio-service` `:8788` & `edtech-identity-service` `:8786` berada di repositori platform terpisah agar bisa dipakai bersama dengan `IslandOfWord` dan proyek edukasi berikutnya.)*
 
 ---
 

@@ -359,6 +359,7 @@ class TvAudioManager {
       lang: shortLang,
       gender: this.voiceGender,
       speed: this.speed,
+      app: "aroundtheworld",
     });
 
     // Each network fetch owns its own timeout AbortController and is NEVER aborted by
