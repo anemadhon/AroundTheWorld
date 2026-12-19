@@ -1,7 +1,28 @@
 services:
+  main-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: aroundtheworld-main-service:latest
+    container_name: aroundtheworld-main-service
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:${PORT:-8787}"
+    environment:
+      PORT: "${PORT:-8787}"
+      STORAGE_BACKEND: "${STORAGE_BACKEND:-json}"
+      STATE_FILE_PATH: "/data/runtime_state.json"
+      IDENTITY_SERVICE_URL: "${IDENTITY_SERVICE_URL:-http://host.docker.internal:8786}"
+      AUDIO_SERVICE_URL: "${AUDIO_SERVICE_URL:-http://host.docker.internal:8788}"
+      RUST_LOG: "${RUST_LOG:-info,around_the_world_backend=info}"
+    volumes:
+      - main_data:/data
+
   postgres:
     image: postgres:16-alpine
     container_name: aroundtheworld-postgres
+    profiles:
+      - postgres
     environment:
       POSTGRES_USER: aroundtheworld
       POSTGRES_PASSWORD: aroundtheworld
@@ -18,4 +39,5 @@ services:
       retries: 5
 
 volumes:
+  main_data:
   pg_data:
