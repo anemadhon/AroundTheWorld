@@ -161,7 +161,7 @@ pub async fn create_child(
     }
     state.persist().await;
     // Quietly notify standalone audio-service to pre-warm the new child's voice profile & greetings
-    if !state.state_path.starts_with(std::env::temp_dir()) {
+    if !state.state_repo.is_ephemeral() {
         crate::api::audio_webhook::trigger_child_prewarm(
             child.nickname.clone(),
             &child.gender,

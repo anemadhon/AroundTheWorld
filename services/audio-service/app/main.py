@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from .catalog_client import MainServiceCatalogClient
 from .config import Settings
 from .normalizer import PronunciationNormalizer
 from .prewarmer import AudioPrewarmer, PrewarmChildInput
@@ -31,12 +32,16 @@ def create_app(
     settings: Settings | None = None,
     provider: TtsProvider | None = None,
     cache: AudioCacheStore | None = None,
+    catalog_client: MainServiceCatalogClient | None = None,
 ) -> FastAPI:
     cfg = settings or Settings()
     resolved_provider = provider or create_provider(cfg.provider)
     resolved_cache = cache or DiskAudioCacheStore(
         cache_dir=cfg.cache_dir,
         min_valid_bytes=cfg.min_valid_mp3_bytes,
+    )
+    resolved_catalog = catalog_client or MainServiceCatalogClient(
+        base_url=cfg.main_service_url
     )
     normalizer = PronunciationNormalizer.from_json_file(cfg.pronunciation_path)
     tts_service = AudioTtsService(
@@ -49,8 +54,7 @@ def create_app(
     )
     prewarmer = AudioPrewarmer(
         tts_service=tts_service,
-        seed_flags_path=cfg.seed_flags_path,
-        runtime_state_paths=cfg.runtime_state_paths,
+        catalog_client=resolved_catalog,
         concurrency=cfg.prewarm_concurrency,
     )
 
@@ -99,6 +103,7 @@ def create_app(
             "service": "audio-service",
             "provider": resolved_provider.name,
             "cache_backend": resolved_cache.backend_name,
+            "catalog_source": cfg.main_service_url or "disabled",
             "cached_files": cached_files,
             "prewarm_running": prewarmer.is_running,
         }

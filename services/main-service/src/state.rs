@@ -1,8 +1,6 @@
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -10,6 +8,9 @@ use tokio::sync::RwLock;
 use crate::models::{
     AgeGroup, AudioMode, ChildProfile, DeviceCodeRecord, FlagProgress, Gender, LearningSession,
     Locale, SeedDataset,
+};
+use crate::storage::{
+    CatalogRepository, JsonFileStateRepository, SeedCatalogRepository, StateRepository,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -53,47 +54,56 @@ impl Default for PersistedRuntime {
 }
 
 pub struct AppState {
+    pub catalog_repo: Arc<dyn CatalogRepository>,
+    pub state_repo: Arc<dyn StateRepository>,
     pub catalog: Arc<SeedDataset>,
     pub catalog_etag: String,
     pub pair_base_url: String,
-    pub state_path: PathBuf,
     pub runtime: RwLock<PersistedRuntime>,
     pub sessions: RwLock<HashMap<String, LearningSession>>,
 }
 
 impl AppState {
-    pub fn load(pair_base_url: String, state_path: PathBuf) -> Self {
-        let raw_seed = include_str!("../seed/world_flags_195.json");
-        let dataset: SeedDataset =
-            serde_json::from_str(raw_seed).expect("embedded world_flags_195.json must be valid");
-
-        let mut hasher = Sha256::new();
-        hasher.update(raw_seed.as_bytes());
-        let catalog_etag = format!("\"{:x}\"", hasher.finalize())[..18].to_string() + "\"";
-
-        let runtime = if let Ok(content) = fs::read_to_string(&state_path) {
-            serde_json::from_str::<PersistedRuntime>(&content).unwrap_or_default()
-        } else {
-            PersistedRuntime::default()
+    /// Dependency-injected constructor accepting pluggable `CatalogRepository` and `StateRepository`.
+    pub fn with_repositories(
+        pair_base_url: String,
+        catalog_repo: Arc<dyn CatalogRepository>,
+        state_repo: Arc<dyn StateRepository>,
+    ) -> Self {
+        let catalog = catalog_repo.dataset();
+        let catalog_etag = catalog_repo.etag().to_string();
+        let runtime = match state_repo.load() {
+            Ok(rt) => rt,
+            Err(err) => {
+                tracing::warn!(%err, backend = state_repo.backend_name(), "Failed to load runtime state; falling back to default");
+                PersistedRuntime::default()
+            }
         };
 
         Self {
-            catalog: Arc::new(dataset),
+            catalog_repo,
+            state_repo,
+            catalog,
             catalog_etag,
             pair_base_url,
-            state_path,
             runtime: RwLock::new(runtime),
             sessions: RwLock::new(HashMap::new()),
         }
     }
 
+    /// Convenience loader using embedded catalog + local JSON file repository.
+    pub fn load(pair_base_url: String, state_path: PathBuf) -> Self {
+        Self::with_repositories(
+            pair_base_url,
+            Arc::new(SeedCatalogRepository::load_embedded()),
+            Arc::new(JsonFileStateRepository::new(state_path)),
+        )
+    }
+
     pub async fn persist(&self) {
         let snapshot = self.runtime.read().await.clone();
-        if let Some(parent) = self.state_path.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
-        if let Ok(json) = serde_json::to_string_pretty(&snapshot) {
-            let _ = fs::write(&self.state_path, json);
+        if let Err(err) = self.state_repo.save(&snapshot).await {
+            tracing::warn!(%err, backend = self.state_repo.backend_name(), "Failed to persist runtime state");
         }
     }
 }
