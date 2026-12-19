@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+public/flags/
+android-tv/
+design/
+docs/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.tsbuildinfo
