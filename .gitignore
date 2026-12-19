@@ -11,9 +11,14 @@ backend/data/
 .env
 .env*.local
 
-# Rust backend build & TTS venv
+# Rust backend build & Audio Service Python venv
 backend/target/
 backend/.venv-tts/
+audio-service/.venv/
+audio-service/.pytest_cache/
+audio-service/data/
+**/__pycache__/
+*.pyc
 
 # Next.js frontend build & generated assets
 frontend/node_modules/

@@ -160,9 +160,13 @@ pub async fn create_child(
         rt.children.insert(child.id.clone(), child.clone());
     }
     state.persist().await;
-    // Quietly pre-warm the new child's voice profile & personalized greetings in the background
+    // Quietly notify standalone audio-service to pre-warm the new child's voice profile & greetings
     if !state.state_path.starts_with(std::env::temp_dir()) {
-        crate::api::tts::spawn_background_prewarm();
+        crate::api::audio_webhook::trigger_child_prewarm(
+            child.nickname.clone(),
+            &child.gender,
+            child.age_years,
+        );
     }
 
     (StatusCode::CREATED, Json(ok_response(child))).into_response()

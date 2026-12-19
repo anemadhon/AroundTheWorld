@@ -1,8 +1,8 @@
+pub mod audio_webhook;
 pub mod curriculum;
 pub mod device_auth;
 pub mod health;
 pub mod learning;
-pub mod tts;
 
 use axum::{
     Router,
@@ -30,8 +30,6 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         )
         .route("/flags", get(curriculum::list_flags))
         .route("/flags/{iso2}", get(curriculum::get_flag))
-        // Neural Teacher TTS with MP3 disk caching
-        .route("/tts", get(tts::synthesize_speech))
         // Android TV QR Device Pairing
         .route("/auth/device/code", post(device_auth::request_device_code))
         .route("/auth/device/approve", post(device_auth::approve_device_code))
