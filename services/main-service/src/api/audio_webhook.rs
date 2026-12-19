@@ -5,6 +5,7 @@ use std::time::Duration;
 
 #[derive(Serialize)]
 struct PrewarmChildPayload {
+    app: &'static str,
     nickname: String,
     gender: &'static str,
     age_years: u8,
@@ -36,8 +37,7 @@ pub fn resolve_audio_service_url() -> Option<String> {
     Some(trimmed.to_string())
 }
 
-/// Fires a non-blocking webhook to the standalone `audio-service` when a new child profile is created
-/// so personalized greetings & voice profiles warm up in the background with zero impact on main API latency.
+/// Fires a non-blocking generic batch pre-warm request to the shared `edtech-audio-service`.
 pub fn trigger_child_prewarm(nickname: String, gender: &Gender, age_years: u8) {
     let Some(base_url) = resolve_audio_service_url() else {
         return;
@@ -45,6 +45,7 @@ pub fn trigger_child_prewarm(nickname: String, gender: &Gender, age_years: u8) {
 
     let endpoint = format!("{base_url}/v1/prewarm");
     let payload = PrewarmChildPayload {
+        app: "aroundtheworld",
         nickname,
         gender: match gender {
             Gender::Boy => "boy",
@@ -56,13 +57,13 @@ pub fn trigger_child_prewarm(nickname: String, gender: &Gender, age_years: u8) {
     tokio::spawn(async move {
         match http_client().post(&endpoint).json(&payload).send().await {
             Ok(res) if res.status().is_success() => {
-                tracing::debug!(endpoint = %endpoint, status = %res.status(), "Triggered audio-service child pre-warm");
+                tracing::debug!(endpoint = %endpoint, status = %res.status(), "Triggered edtech-audio-service child pre-warm");
             }
             Ok(res) => {
-                tracing::warn!(endpoint = %endpoint, status = %res.status(), "audio-service pre-warm webhook returned non-success status");
+                tracing::warn!(endpoint = %endpoint, status = %res.status(), "edtech-audio-service pre-warm webhook returned non-success status");
             }
             Err(err) => {
-                tracing::debug!(endpoint = %endpoint, ?err, "audio-service unreachable for pre-warm webhook (continuing normally)");
+                tracing::debug!(endpoint = %endpoint, ?err, "edtech-audio-service unreachable for pre-warm webhook (continuing normally)");
             }
         }
     });

@@ -20,7 +20,7 @@ use crate::models::{
 };
 use crate::state::AppState;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct CreateChildRequest {
     pub nickname: String,
     pub age_years: u8,
@@ -29,7 +29,7 @@ pub struct CreateChildRequest {
     pub audio_mode: Option<AudioMode>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct UpdateChildRequest {
     pub nickname: Option<String>,
     pub avatar_id: Option<String>,
@@ -106,7 +106,34 @@ pub fn min_explore_for_child(child: &ChildProfile) -> usize {
     }
 }
 
+fn merge_app_stats(mut remote: ChildProfile, local: Option<&ChildProfile>) -> ChildProfile {
+    if let Some(loc) = local {
+        remote.total_stars = loc.total_stars;
+        remote.current_streak_days = loc.current_streak_days;
+    }
+    remote
+}
+
 pub async fn list_children(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    if let Some(identity_url) =
+        crate::api::identity_client::resolve_identity_service_url(state.state_repo.is_ephemeral())
+    {
+        if let Ok(remote_children) = crate::api::identity_client::list_children(&identity_url).await
+        {
+            let mut rt = state.runtime.write().await;
+            let mut merged: Vec<ChildProfile> = Vec::with_capacity(remote_children.len());
+            for rc in remote_children {
+                let local = rt.children.get(&rc.id).cloned();
+                let enriched = merge_app_stats(rc, local.as_ref());
+                rt.children.insert(enriched.id.clone(), enriched.clone());
+                merged.push(enriched);
+            }
+            drop(rt);
+            merged.sort_by_key(|c| c.created_at);
+            return Json(ok_response(merged));
+        }
+    }
+
     let rt = state.runtime.read().await;
     let mut items: Vec<_> = rt.children.values().cloned().collect();
     items.sort_by_key(|c| c.created_at);
@@ -125,6 +152,25 @@ pub async fn create_child(
         )
             .into_response();
     }
+
+    if let Some(identity_url) =
+        crate::api::identity_client::resolve_identity_service_url(state.state_repo.is_ephemeral())
+    {
+        if let Ok(req_json) = serde_json::to_value(&payload) {
+            if let Ok(remote_child) =
+                crate::api::identity_client::create_child(&identity_url, &req_json).await
+            {
+                {
+                    let mut rt = state.runtime.write().await;
+                    rt.children
+                        .insert(remote_child.id.clone(), remote_child.clone());
+                }
+                state.persist().await;
+                return (StatusCode::CREATED, Json(ok_response(remote_child))).into_response();
+            }
+        }
+    }
+
     let age_years = payload.age_years.clamp(3, 7);
     let age_group = if age_years <= 4 {
         AgeGroup::Age3To4
@@ -160,7 +206,7 @@ pub async fn create_child(
         rt.children.insert(child.id.clone(), child.clone());
     }
     state.persist().await;
-    // Quietly notify standalone audio-service to pre-warm the new child's voice profile & greetings
+    // Notify shared edtech-audio-service when running without edtech-identity-service
     if !state.state_repo.is_ephemeral() {
         crate::api::audio_webhook::trigger_child_prewarm(
             child.nickname.clone(),
@@ -176,6 +222,26 @@ pub async fn get_child(
     State(state): State<Arc<AppState>>,
     Path(child_id): Path<String>,
 ) -> impl IntoResponse {
+    if let Some(identity_url) =
+        crate::api::identity_client::resolve_identity_service_url(state.state_repo.is_ephemeral())
+    {
+        if let Ok(remote_opt) =
+            crate::api::identity_client::get_child(&identity_url, &child_id).await
+        {
+            if let Some(rc) = remote_opt {
+                let mut rt = state.runtime.write().await;
+                let enriched = merge_app_stats(rc, rt.children.get(&child_id));
+                rt.children.insert(enriched.id.clone(), enriched.clone());
+                return Json(ok_response(enriched)).into_response();
+            }
+            return (
+                StatusCode::NOT_FOUND,
+                Json(err_response("NOT_FOUND", "Profil anak tidak ditemukan")),
+            )
+                .into_response();
+        }
+    }
+
     let rt = state.runtime.read().await;
     let Some(child) = rt.children.get(&child_id) else {
         return (
@@ -192,6 +258,30 @@ pub async fn update_child(
     Path(child_id): Path<String>,
     Json(payload): Json<UpdateChildRequest>,
 ) -> impl IntoResponse {
+    if let Some(identity_url) =
+        crate::api::identity_client::resolve_identity_service_url(state.state_repo.is_ephemeral())
+    {
+        if let Ok(req_json) = serde_json::to_value(&payload) {
+            if let Ok(remote_opt) =
+                crate::api::identity_client::update_child(&identity_url, &child_id, &req_json).await
+            {
+                if let Some(rc) = remote_opt {
+                    let mut rt = state.runtime.write().await;
+                    let enriched = merge_app_stats(rc, rt.children.get(&child_id));
+                    rt.children.insert(enriched.id.clone(), enriched.clone());
+                    drop(rt);
+                    state.persist().await;
+                    return Json(ok_response(enriched)).into_response();
+                }
+                return (
+                    StatusCode::NOT_FOUND,
+                    Json(err_response("NOT_FOUND", "Profil anak tidak ditemukan")),
+                )
+                    .into_response();
+            }
+        }
+    }
+
     let mut rt = state.runtime.write().await;
     let Some(child) = rt.children.get_mut(&child_id) else {
         return (
@@ -309,8 +399,27 @@ pub async fn delete_child(
             .into_response();
     }
 
+    let mut remote_deleted = false;
+    if let Some(identity_url) =
+        crate::api::identity_client::resolve_identity_service_url(state.state_repo.is_ephemeral())
+    {
+        if let Ok(deleted) =
+            crate::api::identity_client::delete_child(&identity_url, &child_id).await
+        {
+            if !deleted {
+                return (
+                    StatusCode::NOT_FOUND,
+                    Json(err_response("NOT_FOUND", "Profil anak tidak ditemukan")),
+                )
+                    .into_response();
+            }
+            remote_deleted = true;
+        }
+    }
+
     let mut rt = state.runtime.write().await;
-    if rt.children.remove(&child_id).is_none() {
+    let local_removed = rt.children.remove(&child_id).is_some();
+    if !remote_deleted && !local_removed {
         return (
             StatusCode::NOT_FOUND,
             Json(err_response("NOT_FOUND", "Profil anak tidak ditemukan")),
@@ -335,6 +444,12 @@ pub async fn delete_child(
 }
 
 pub async fn delete_all_children(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    if let Some(identity_url) =
+        crate::api::identity_client::resolve_identity_service_url(state.state_repo.is_ephemeral())
+    {
+        let _ = crate::api::identity_client::delete_all_children(&identity_url).await;
+    }
+
     let mut rt = state.runtime.write().await;
     let before = rt.children.len();
     rt.children.retain(|id, _| id == "guest-default");

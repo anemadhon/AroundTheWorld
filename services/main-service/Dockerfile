@@ -29,7 +29,8 @@ RUN apt-get update && \
 
 ENV PORT=8787 \
     STATE_FILE_PATH=/data/runtime_state.json \
-    AUDIO_SERVICE_URL=http://audio-service:8788 \
+    IDENTITY_SERVICE_URL=http://edtech-identity-service:8786 \
+    AUDIO_SERVICE_URL=http://edtech-audio-service:8788 \
     RUST_LOG=info,around_the_world_backend=info
 
 WORKDIR /app

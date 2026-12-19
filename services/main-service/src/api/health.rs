@@ -9,10 +9,14 @@ pub async fn live() -> Json<Value> {
 }
 
 pub async fn ready(State(state): State<Arc<AppState>>) -> Json<Value> {
+    let identity_source =
+        crate::api::identity_client::resolve_identity_service_url(state.state_repo.is_ephemeral())
+            .unwrap_or_else(|| "local-fallback".to_string());
     Json(json!({
         "status": "ready",
         "catalog_backend": state.catalog_repo.backend_name(),
         "storage_backend": state.state_repo.backend_name(),
+        "identity_source": identity_source,
         "continents_loaded": state.catalog.continents.len(),
         "levels_loaded": state.catalog.levels.len(),
         "flags_loaded": state.catalog.flags.len(),

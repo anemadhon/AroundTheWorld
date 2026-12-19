@@ -11,9 +11,11 @@ WORKDIR /app
 
 # Next.js rewrites() evaluate these origins at build time for standalone output
 ARG BACKEND_INTERNAL_URL=http://main-service:8787
-ARG AUDIO_SERVICE_URL=http://audio-service:8788
+ARG AUDIO_SERVICE_URL=http://edtech-audio-service:8788
+ARG IDENTITY_SERVICE_URL=http://edtech-identity-service:8786
 ENV BACKEND_INTERNAL_URL=${BACKEND_INTERNAL_URL} \
     AUDIO_SERVICE_URL=${AUDIO_SERVICE_URL} \
+    IDENTITY_SERVICE_URL=${IDENTITY_SERVICE_URL} \
     NEXT_TELEMETRY_DISABLED=1
 
 COPY --from=deps /app/node_modules ./node_modules
