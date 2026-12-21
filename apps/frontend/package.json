@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3000",
+    "dev": "next dev --port 3005",
     "build": "next build",
-    "start": "next start --port 3000",
+    "start": "next start --port 3005",
     "lint": "next lint",
     "sync-flags": "mkdir -p public/flags && cp node_modules/flag-icons/flags/4x3/*.svg public/flags/",
     "postinstall": "npm run sync-flags"
