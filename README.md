@@ -85,7 +85,7 @@ Audio TTS dan manajemen Profil Anak + QR Pairing kini berada di 2 repo platform 
 
 *(Jika tidak dijalankan, `main-service` otomatis fallback ke penyimpanan profil lokal dan frontend otomatis fallback ke Web Speech API browser.)*
 
-### Step 4 — Setup & Jalankan Frontend (Next.js, Port `3005` / `3000`)
+### Step 4 — Setup & Jalankan Frontend (Next.js, Port `3005`)
 
 Buka **Terminal 3**:
 
@@ -99,14 +99,14 @@ npm install
 > npm run sync-flags
 > ```
 
-Jalankan server development Next.js:
+Jalankan server development Next.js (default port **`3005`** agar tidak bentrok dengan `IslandOfWord` di port `3000`):
 ```bash
 npm run dev
 ```
 
 Buka di browser:
-- **Aplikasi Utama (TV / Tablet / Mobile)**: http://localhost:3000/tv
-- **Halaman Pairing Orang Tua**: http://localhost:3000/pair
+- **Aplikasi Utama (TV / Tablet / Mobile)**: http://localhost:3005/tv
+- **Halaman Pairing Orang Tua**: http://localhost:3005/pair
 
 ### Step 5 — Test di HP, Tablet, atau Android TV (Satu Wi-Fi LAN)
 
@@ -117,16 +117,16 @@ Buka di browser:
 2. Jalankan Frontend agar menerima koneksi jaringan lokal:
    ```bash
    cd apps/frontend
-   npm run dev -- -H 0.0.0.0 -p 3000
+   npm run dev -- -H 0.0.0.0 -p 3005
    ```
-3. *(Opsional untuk QR Pairing agar URL QR mengarah ke IP LAN)* jalankan Main Service dengan `PAIR_BASE_URL`:
+3. *(Opsional untuk QR Pairing agar URL QR mengarah ke IP LAN)* jalankan Shared Identity Service dengan `PAIR_BASE_URL`:
    ```bash
-   cd services/main-service
-   PORT=8787 PAIR_BASE_URL="http://192.168.1.15:3000/pair" cargo run
+   cd ../edtech-identity-service
+   PORT=8786 PAIR_BASE_URL="http://192.168.1.15:3005/pair" go run ./cmd/server
    ```
 4. Buka di browser HP / Tablet / Android TV:
    ```text
-   http://192.168.1.15:3000/tv
+   http://192.168.1.15:3005/tv
    ```
 
 ### Variabel Lingkungan (Opsional)
@@ -148,7 +148,7 @@ Buka di browser:
 | :--- | :--- |
 | **Gambar bendera kosong / 404** | Jalankan `cd apps/frontend && npm run sync-flags` (atau `npm install` ulang). |
 | **Kuis / profil gagal dimuat (`ECONNREFUSED`)** | Pastikan Main Service Rust menyala di port **`8787`** (`PORT=8787 cargo run`), bukan `8080`. |
-| **Suara TTS kaku / jatuh ke suara browser** | Pastikan `audio-service` menyala di port **`8788`** dan `services/audio-service/.venv` sudah terpasang (`pip install -r requirements.txt`). |
+| **Suara TTS kaku / jatuh ke suara browser** | Pastikan `edtech-audio-service` menyala di port **`8788`** dan `../edtech-audio-service/.venv` sudah terpasang (`pip install -r requirements.txt`). |
 | **Windows `cp` gagal saat `sync-flags`** | Jalankan via **Git Bash** atau salin manual `apps/frontend/node_modules/flag-icons/flags/4x3/*.svg` ke `apps/frontend/public/flags/`. |
 
 ---
@@ -185,6 +185,8 @@ AroundTheWorld/
 │       ├── src/                                     # Halaman App Router, komponen, StoryIcons, Peta 3D Benua & Negara
 │       ├── design/                                  # File desain FigCraft (Android TV v2 & Mobile/Tablet)
 │       ├── android-tv/                              # Pembungkus Kotlin Android TV WebView (LEANBACK_LAUNCHER)
+│       ├── Dockerfile                               # Container image mandiri siap deploy (dynamic $PORT)
+│       ├── docker-compose.yml                       # Orkestrasi standalone frontend (port 3005)
 │       └── docs/TECHNICAL_SPEC.md                   # Dokumen teknis lengkap Frontend & Android TV
 └── services/
     └── main-service/                                # Main Backend murni (Rust + Axum + Tokio, port 8787)
