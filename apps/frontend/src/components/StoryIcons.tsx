@@ -248,6 +248,24 @@ export function MemoryCardsStoryIcon({ className = "h-14 w-14" }: IconProps) {
   );
 }
 
+export function FlagBuilderStoryIcon({ className = "h-14 w-14" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="#F5F3FF" stroke="#FFFFFF" strokeWidth="3.5" />
+      {/* Mini Flag Canvas */}
+      <rect x="12" y="15" width="34" height="24" rx="5" fill="#FFFFFF" stroke="#6D28D9" strokeWidth="2.8" />
+      <path d="M13.5 20 C13.5 17.5, 15 16.5, 17 16.5 H44.5 V27 H13.5 Z" fill="#EF4444" />
+      <circle cx="29" cy="27" r="4.5" fill="#FBBF24" stroke="#FFFFFF" strokeWidth="1.5" />
+      {/* Colorful Paintbrush */}
+      <path d="M35 45 L49 31 C51 29, 54 32, 52 34 L38 48 Z" fill="#F97316" stroke="#C2410C" strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M32 48 C29 48, 27 51, 29 53 C32 55, 36 53, 38 48 L35 45 Z" fill="#38BDF8" stroke="#0284C7" strokeWidth="2.2" strokeLinejoin="round" />
+      {/* Paint Dots */}
+      <circle cx="17" cy="47" r="3.8" fill="#FBBF24" stroke="#FFFFFF" strokeWidth="1.5" />
+      <circle cx="25" cy="50" r="3.4" fill="#10B981" stroke="#FFFFFF" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 export function BulbStoryIcon({ className = "h-8 w-8" }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 48 48" fill="none" aria-hidden="true">

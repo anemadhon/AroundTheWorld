@@ -503,3 +503,46 @@ async fn age_thresholds_and_recurring_explore_achievements() {
     }
     assert_eq!(unlocked_at_5, vec![4, 8]);
 }
+
+#[tokio::test]
+async fn flag_builder_complete_awards_stars_and_marks_explored() {
+    let app = test_app();
+
+    let res_builder = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/children/guest-default/builder-complete")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({"built_iso2": ["ID", "JP", "CH", "INVALID"]}).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_builder.status(), StatusCode::OK);
+    let body = json_body(res_builder).await;
+    assert_eq!(body["data"]["stars_earned"], 2);
+    assert_eq!(body["data"]["total_stars"], 2);
+    assert_eq!(body["data"]["built_count"], 3);
+    assert_eq!(body["data"]["newly_explored_count"], 3);
+
+    // Calling again with same flags still awards stars for replay but does not double-count newly explored
+    let res_again = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/children/guest-default/builder-complete")
+                .header("content-type", "application/json")
+                .body(Body::from(json!({"built_iso2": ["ID"]}).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_again.status(), StatusCode::OK);
+    let body2 = json_body(res_again).await;
+    assert_eq!(body2["data"]["total_stars"], 4);
+    assert_eq!(body2["data"]["newly_explored_count"], 0);
+}

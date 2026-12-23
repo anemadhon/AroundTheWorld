@@ -146,6 +146,39 @@
   animation: icon-spin-once 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes builder-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-builder-pop {
+  animation: builder-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes gentle-wiggle {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+.animate-gentle-wiggle {
+  animation: gentle-wiggle 320ms ease-in-out;
+}
+
 /* Mobile & Tablet horizontal chip scrollbars hidden cleanly */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

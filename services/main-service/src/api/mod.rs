@@ -50,6 +50,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             "/children/{child_id}/memory-complete",
             post(learning::complete_memory_match),
         )
+        .route(
+            "/children/{child_id}/builder-complete",
+            post(learning::complete_flag_builder),
+        )
         .route("/children/{child_id}/sessions", post(learning::start_session))
         .route(
             "/children/{child_id}/sessions/{session_id}/attempts",
