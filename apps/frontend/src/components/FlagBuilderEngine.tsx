@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
 import { FlagDisplay } from "@/components/FlagDisplay";
@@ -10,6 +11,7 @@ import {
   CheckBadgeStoryIcon,
   FlagBuilderStoryIcon,
   NextArrowStoryIcon,
+  PuzzleStoryIcon,
   ReplayStoryIcon,
   SoundStoryIcon,
   SparkleStoryIcon,
@@ -457,6 +459,7 @@ export function FlagBuilderEngine({
   titleEn = "Flag Builder",
   onBack,
 }: FlagBuilderEngineProps) {
+  const router = useRouter();
   const { profile, loading: profileLoading, refreshProfile } = useProfile();
   const mode = profile.audio_mode;
 
@@ -822,6 +825,22 @@ export function FlagBuilderEngine({
                   `Flag ${roundIdx + 1} of ${sessionFlags.length}`
                 )}
               </span>
+
+              <TvFocusableButton
+                onClick={() => {
+                  audioManager.stopSpeech();
+                  audioManager.playSfx("tick");
+                  router.push(
+                    continentSlug
+                      ? `/tv/puzzle/continent/${continentSlug}`
+                      : "/tv/puzzle"
+                  );
+                }}
+                className="ml-1 flex items-center gap-1.5 rounded-full border-2 border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-extrabold text-cyan-800 md:text-sm"
+              >
+                <PuzzleStoryIcon className="h-5 w-5" />
+                <span>{primaryLang(mode, "Mode Puzzle Gambar", "Puzzle Mode")}</span>
+              </TvFocusableButton>
             </div>
 
             <div className="flex items-center gap-2">

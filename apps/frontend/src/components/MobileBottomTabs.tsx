@@ -53,6 +53,7 @@ export function MobileBottomTabs() {
       pathname.startsWith("/tv/map") ||
       pathname.startsWith("/tv/explore") ||
       pathname.startsWith("/tv/builder") ||
+      pathname.startsWith("/tv/puzzle") ||
       pathname.startsWith("/tv/country"));
 
   const tabs = [
