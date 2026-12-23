@@ -8,7 +8,9 @@ import { FlagDisplay } from "@/components/FlagDisplay";
 import {
   CompassStoryIcon,
   ContinentStoryIcon,
+  FlagBuilderStoryIcon,
   MemoryCardsStoryIcon,
+  PuzzleStoryIcon,
   QuizTargetStoryIcon,
   StarStoryIcon,
 } from "@/components/StoryIcons";
@@ -120,19 +122,19 @@ export default function ContinentModeHubPage() {
           </div>
         )}
 
-        {/* 3 Direct Big Mode Cards (Stacked horizontal on Mobile, 3-col vertical on Tablet/TV) */}
-        <div className="grid w-full max-w-6xl grid-cols-1 gap-3.5 md:grid-cols-3 md:gap-7">
+        {/* 5 Direct Big Mode Cards: 3 core modes top row + 2 creative flag games bottom row on lg/TV */}
+        <div className="grid w-full max-w-6xl grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-5 lg:grid-cols-6">
           <TvFocusableButton
             defaultFocus
             onClick={() => router.push(`/tv/map/${params.slug}`)}
-            className="flex flex-row items-center gap-4 rounded-[26px] bg-blue-600 p-5 text-left text-white shadow-lg md:flex-col md:items-center md:gap-3 md:rounded-[36px] md:p-8 md:text-center"
+            className="flex flex-row items-center gap-4 rounded-[26px] bg-blue-600 p-5 text-left text-white shadow-lg md:flex-col md:items-center md:gap-2.5 md:rounded-[32px] md:p-6 md:text-center lg:col-span-2"
           >
-            <CompassStoryIcon className="h-16 w-16 shrink-0 md:h-20 md:w-20" />
+            <CompassStoryIcon className="h-16 w-16 shrink-0 md:h-18 md:w-18" />
             <div>
-              <div className="font-display text-2xl font-bold md:text-3xl lg:text-4xl">
+              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
                 {primaryLang(mode, "Jelajah", "Explore")}
               </div>
-              <div className="text-sm font-bold text-blue-100 md:text-lg lg:text-xl">
+              <div className="text-sm font-bold text-blue-100 md:text-base lg:text-lg">
                 {bi(mode, "Peta 3D per Sub-Wilayah", "3D Map by Subregion")}
               </div>
             </div>
@@ -140,14 +142,14 @@ export default function ContinentModeHubPage() {
 
           <TvFocusableButton
             onClick={() => router.push(`/tv/quiz/continent/${params.slug}`)}
-            className="flex flex-row items-center gap-4 rounded-[26px] bg-orange-500 p-5 text-left text-white shadow-lg md:flex-col md:items-center md:gap-3 md:rounded-[36px] md:p-8 md:text-center"
+            className="flex flex-row items-center gap-4 rounded-[26px] bg-orange-500 p-5 text-left text-white shadow-lg md:flex-col md:items-center md:gap-2.5 md:rounded-[32px] md:p-6 md:text-center lg:col-span-2"
           >
-            <QuizTargetStoryIcon className="h-16 w-16 shrink-0 md:h-20 md:w-20" />
+            <QuizTargetStoryIcon className="h-16 w-16 shrink-0 md:h-18 md:w-18" />
             <div>
-              <div className="font-display text-2xl font-bold md:text-3xl lg:text-4xl">
+              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
                 {primaryLang(mode, "Tebak Bendera", "Guess the Flag")}
               </div>
-              <div className="text-sm font-bold text-orange-100 md:text-lg lg:text-xl">
+              <div className="text-sm font-bold text-orange-100 md:text-base lg:text-lg">
                 {exploredCount >= minRequired
                   ? primaryLang(
                       mode,
@@ -165,14 +167,14 @@ export default function ContinentModeHubPage() {
 
           <TvFocusableButton
             onClick={() => router.push(`/tv/memory/continent/${params.slug}`)}
-            className="flex flex-row items-center gap-4 rounded-[26px] bg-emerald-500 p-5 text-left text-white shadow-lg md:flex-col md:items-center md:gap-3 md:rounded-[36px] md:p-8 md:text-center"
+            className="flex flex-row items-center gap-4 rounded-[26px] bg-emerald-500 p-5 text-left text-white shadow-lg md:flex-col md:items-center md:gap-2.5 md:rounded-[32px] md:p-6 md:text-center lg:col-span-2"
           >
-            <MemoryCardsStoryIcon className="h-16 w-16 shrink-0 md:h-20 md:w-20" />
+            <MemoryCardsStoryIcon className="h-16 w-16 shrink-0 md:h-18 md:w-18" />
             <div>
-              <div className="font-display text-2xl font-bold md:text-3xl lg:text-4xl">
+              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
                 {primaryLang(mode, "Kartu Memori", "Memory Match")}
               </div>
-              <div className="text-sm font-bold text-emerald-100 md:text-lg lg:text-xl">
+              <div className="text-sm font-bold text-emerald-100 md:text-base lg:text-lg">
                 {exploredCount >= minRequired
                   ? primaryLang(
                       mode,
@@ -184,6 +186,44 @@ export default function ContinentModeHubPage() {
                       `Jelajahi min. ${minRequired} negara (${exploredCount}/${minRequired})`,
                       `Explore ${minRequired}+ flags (${exploredCount}/${minRequired})`
                     )}
+              </div>
+            </div>
+          </TvFocusableButton>
+
+          <TvFocusableButton
+            onClick={() => router.push(`/tv/builder/continent/${params.slug}`)}
+            className="flex flex-row items-center gap-4 rounded-[26px] bg-violet-600 p-5 text-left text-white shadow-lg md:rounded-[32px] md:p-6 lg:col-span-3"
+          >
+            <FlagBuilderStoryIcon className="h-16 w-16 shrink-0 md:h-20 md:w-20" />
+            <div>
+              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
+                {primaryLang(mode, "Susun Bendera", "Flag Builder")}
+              </div>
+              <div className="text-sm font-bold text-violet-100 md:text-base lg:text-lg">
+                {primaryLang(
+                  mode,
+                  "Rakit warna & simbol • +2 Bintang",
+                  "Build colors & symbols • +2 Stars"
+                )}
+              </div>
+            </div>
+          </TvFocusableButton>
+
+          <TvFocusableButton
+            onClick={() => router.push(`/tv/puzzle/continent/${params.slug}`)}
+            className="flex flex-row items-center gap-4 rounded-[26px] bg-cyan-600 p-5 text-left text-white shadow-lg sm:col-span-2 md:rounded-[32px] md:p-6 lg:col-span-3"
+          >
+            <PuzzleStoryIcon className="h-16 w-16 shrink-0 md:h-20 md:w-20" />
+            <div>
+              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
+                {primaryLang(mode, "Puzzle Bendera", "Flag Puzzle")}
+              </div>
+              <div className="text-sm font-bold text-cyan-100 md:text-base lg:text-lg">
+                {primaryLang(
+                  mode,
+                  "Susun kepingan gambar asli • +2 Bintang",
+                  "Solve jigsaw flag pieces • +2 Stars"
+                )}
               </div>
             </div>
           </TvFocusableButton>

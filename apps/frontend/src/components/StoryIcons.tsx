@@ -248,6 +248,64 @@ export function MemoryCardsStoryIcon({ className = "h-14 w-14" }: IconProps) {
   );
 }
 
+export function FlagBuilderStoryIcon({ className = "h-14 w-14" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="#F5F3FF" stroke="#FFFFFF" strokeWidth="3.5" />
+      {/* Mini Flag Canvas */}
+      <rect x="12" y="15" width="34" height="24" rx="5" fill="#FFFFFF" stroke="#6D28D9" strokeWidth="2.8" />
+      <path d="M13.5 20 C13.5 17.5, 15 16.5, 17 16.5 H44.5 V27 H13.5 Z" fill="#EF4444" />
+      <circle cx="29" cy="27" r="4.5" fill="#FBBF24" stroke="#FFFFFF" strokeWidth="1.5" />
+      {/* Colorful Paintbrush */}
+      <path d="M35 45 L49 31 C51 29, 54 32, 52 34 L38 48 Z" fill="#F97316" stroke="#C2410C" strokeWidth="2.2" strokeLinejoin="round" />
+      <path d="M32 48 C29 48, 27 51, 29 53 C32 55, 36 53, 38 48 L35 45 Z" fill="#38BDF8" stroke="#0284C7" strokeWidth="2.2" strokeLinejoin="round" />
+      {/* Paint Dots */}
+      <circle cx="17" cy="47" r="3.8" fill="#FBBF24" stroke="#FFFFFF" strokeWidth="1.5" />
+      <circle cx="25" cy="50" r="3.4" fill="#10B981" stroke="#FFFFFF" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function PuzzleStoryIcon({ className = "h-14 w-14" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="#ECFEFF" stroke="#FFFFFF" strokeWidth="3.5" />
+      {/* Top-Left Piece (Coral) */}
+      <path
+        d="M15 17 H30 V22 C33.5 22 33.5 28 30 28 V33 H25 C25 29.5 19 29.5 19 33 H15 Z"
+        fill="#F97316"
+        stroke="#FFFFFF"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      {/* Top-Right Piece (Sky Blue) */}
+      <path
+        d="M32 17 H49 V33 H43 C43 36.5 37 36.5 37 33 H32 V28 C35.5 28 35.5 22 32 22 Z"
+        fill="#0EA5E9"
+        stroke="#FFFFFF"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      {/* Bottom-Left Piece (Gold) */}
+      <path
+        d="M15 35 H19 C19 31.5 25 31.5 25 35 H30 V40 C26.5 40 26.5 46 30 46 V49 H15 Z"
+        fill="#FBBF24"
+        stroke="#FFFFFF"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      {/* Bottom-Right Piece (Mint, slightly popped out for playful puzzle feel) */}
+      <path
+        d="M34 36 H38 C38 39.5 44 39.5 44 36 H50 V50 H34 V47 C30.5 47 30.5 41 34 41 Z"
+        fill="#10B981"
+        stroke="#FFFFFF"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function BulbStoryIcon({ className = "h-8 w-8" }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 48 48" fill="none" aria-hidden="true">

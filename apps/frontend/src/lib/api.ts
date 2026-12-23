@@ -135,6 +135,21 @@ export const api = {
     const id = childId || getActiveChildId();
     return apiFetch(`/children/${id}/memory-complete`, { method: "POST" });
   },
+  completeFlagBuilder(
+    builtIso2: string[],
+    childId?: string
+  ): Promise<{
+    stars_earned: number;
+    total_stars: number;
+    built_count: number;
+    newly_explored_count: number;
+  }> {
+    const id = childId || getActiveChildId();
+    return apiFetch(`/children/${id}/builder-complete`, {
+      method: "POST",
+      body: JSON.stringify({ built_iso2: builtIso2 }),
+    });
+  },
   startSession(
     mode: "listen_pick" | "memory_match" | "daily_review",
     scope:

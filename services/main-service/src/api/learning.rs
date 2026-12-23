@@ -594,6 +594,12 @@ pub async fn explore_flag(
     .into_response()
 }
 
+#[derive(Debug, Deserialize, Default)]
+pub struct CompleteFlagBuilderRequest {
+    #[serde(default)]
+    pub built_iso2: Vec<String>,
+}
+
 pub async fn complete_memory_match(
     State(state): State<Arc<AppState>>,
     Path(child_id): Path<String>,
@@ -614,6 +620,56 @@ pub async fn complete_memory_match(
     Json(ok_response(serde_json::json!({
         "stars_earned": 1,
         "total_stars": total_stars
+    })))
+    .into_response()
+}
+
+pub async fn complete_flag_builder(
+    State(state): State<Arc<AppState>>,
+    Path(child_id): Path<String>,
+    payload: Option<Json<CompleteFlagBuilderRequest>>,
+) -> impl IntoResponse {
+    let built_codes: Vec<String> = payload
+        .map(|Json(p)| p.built_iso2)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|code| code.trim().to_uppercase())
+        .filter(|code| state.catalog.flags.iter().any(|f| f.iso2 == *code))
+        .collect();
+
+    let now = Utc::now();
+    let mut rt = state.runtime.write().await;
+    let Some(child) = rt.children.get_mut(&child_id) else {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(err_response("NOT_FOUND", "Profil anak tidak ditemukan")),
+        )
+            .into_response();
+    };
+    let stars_earned: u32 = 2;
+    child.total_stars += stars_earned;
+    let total_stars = child.total_stars;
+
+    let child_prog = rt.progress.entry(child_id).or_default();
+    let mut newly_explored_count = 0usize;
+    for iso in &built_codes {
+        let entry = child_prog
+            .entry(iso.clone())
+            .or_insert_with(|| FlagProgress::new(iso.clone()));
+        if entry.mastery_level < 1 {
+            newly_explored_count += 1;
+        }
+        mark_explored(entry, now);
+    }
+
+    drop(rt);
+    state.persist().await;
+
+    Json(ok_response(serde_json::json!({
+        "stars_earned": stars_earned,
+        "total_stars": total_stars,
+        "built_count": built_codes.len(),
+        "newly_explored_count": newly_explored_count
     })))
     .into_response()
 }

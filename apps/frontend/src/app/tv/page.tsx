@@ -6,7 +6,11 @@ import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
 import { GlobeMascot } from "@/components/GlobeMascot";
 import { FlagDisplay } from "@/components/FlagDisplay";
-import { PlayStoryIcon } from "@/components/StoryIcons";
+import {
+  FlagBuilderStoryIcon,
+  PlayStoryIcon,
+  PuzzleStoryIcon,
+} from "@/components/StoryIcons";
 import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
 import { audioManager } from "@/lib/audio";
 import { useProfile } from "@/context/ProfileContext";
@@ -75,6 +79,34 @@ export default function TvHomePage() {
     enterWorld(profile);
   };
 
+  const enterBuilder = (activeChild = profile) => {
+    audioManager.setVoiceProfile(activeChild.gender, activeChild.age_years);
+    audioManager.playSfx("pop");
+    router.push("/tv/builder");
+  };
+
+  const handleOpenBuilder = () => {
+    if (!profile.profile_completed) {
+      openProfileModal((saved) => enterBuilder(saved));
+      return;
+    }
+    enterBuilder(profile);
+  };
+
+  const enterPuzzle = (activeChild = profile) => {
+    audioManager.setVoiceProfile(activeChild.gender, activeChild.age_years);
+    audioManager.playSfx("pop");
+    router.push("/tv/puzzle");
+  };
+
+  const handleOpenPuzzle = () => {
+    if (!profile.profile_completed) {
+      openProfileModal((saved) => enterPuzzle(saved));
+      return;
+    }
+    enterPuzzle(profile);
+  };
+
   return (
     <TvSafeFrame showMobileTabs>
       <TopHud showProfile showParentLock />
@@ -105,15 +137,33 @@ export default function TvHomePage() {
           ))}
         </div>
 
-        {/* Giant Primary CTA (thumb-friendly full-width pill on Mobile, TV hero pill on md+) */}
-        <TvFocusableButton
-          defaultFocus
-          onClick={handleStart}
-          className="font-display mt-1 flex w-full max-w-sm items-center justify-center gap-3 rounded-full border-4 border-amber-400 bg-orange-500 px-6 py-4 text-xl font-bold text-white shadow-lg md:mt-2 md:w-auto md:max-w-none md:gap-4 md:border-0 md:px-10 md:text-2xl lg:px-14 lg:py-5 lg:text-4xl"
-        >
-          <PlayStoryIcon className="h-9 w-9 md:h-10 md:w-10 lg:h-12 lg:w-12" />
-          <span>{bi(mode, "Ayo Main!", "Let's Play!")}</span>
-        </TvFocusableButton>
+        {/* Giant Primary CTA + Quick Flag Builder & Flag Puzzle CTAs */}
+        <div className="mt-1 flex w-full flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap md:mt-2 md:gap-4">
+          <TvFocusableButton
+            defaultFocus
+            onClick={handleStart}
+            className="font-display flex w-full max-w-sm items-center justify-center gap-3 rounded-full border-4 border-amber-400 bg-orange-500 px-6 py-4 text-xl font-bold text-white shadow-lg sm:w-auto sm:max-w-none md:gap-4 md:border-0 md:px-10 md:text-2xl lg:px-12 lg:py-5 lg:text-4xl"
+          >
+            <PlayStoryIcon className="h-9 w-9 md:h-10 md:w-10 lg:h-12 lg:w-12" />
+            <span>{bi(mode, "Ayo Main!", "Let's Play!")}</span>
+          </TvFocusableButton>
+
+          <TvFocusableButton
+            onClick={handleOpenBuilder}
+            className="font-display flex w-full max-w-sm items-center justify-center gap-2.5 rounded-full border-[3px] border-violet-300 bg-violet-600 px-5 py-3.5 text-lg font-bold text-white shadow-lg sm:w-auto sm:max-w-none md:gap-3 md:px-7 md:py-4 md:text-xl lg:px-8 lg:py-5 lg:text-3xl"
+          >
+            <FlagBuilderStoryIcon className="h-8 w-8 md:h-10 md:w-10 lg:h-11 lg:w-11" />
+            <span>{bi(mode, "Susun Bendera", "Flag Builder")}</span>
+          </TvFocusableButton>
+
+          <TvFocusableButton
+            onClick={handleOpenPuzzle}
+            className="font-display flex w-full max-w-sm items-center justify-center gap-2.5 rounded-full border-[3px] border-cyan-300 bg-cyan-600 px-5 py-3.5 text-lg font-bold text-white shadow-lg sm:w-auto sm:max-w-none md:gap-3 md:px-7 md:py-4 md:text-xl lg:px-8 lg:py-5 lg:text-3xl"
+          >
+            <PuzzleStoryIcon className="h-8 w-8 md:h-10 md:w-10 lg:h-11 lg:w-11" />
+            <span>{bi(mode, "Puzzle Bendera", "Flag Puzzle")}</span>
+          </TvFocusableButton>
+        </div>
 
         {/* TV Remote Hint (hidden on touch mobile) */}
         <p className="hidden text-base font-bold text-slate-500 md:block lg:text-xl">
