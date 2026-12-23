@@ -11,6 +11,7 @@
     "postinstall": "npm run sync-flags"
   },
   "dependencies": {
+    "@edtech/client-kit": "file:vendor/edtech-client-kit-0.1.0.tgz",
     "@types/topojson-client": "^3.1.5",
     "flag-icons": "^7.5.0",
     "lucide-react": "^0.511.0",

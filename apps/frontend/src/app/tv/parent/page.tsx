@@ -17,72 +17,8 @@ import { api, DEFAULT_CHILD_ID } from "@/lib/api";
 import { audioManager } from "@/lib/audio";
 import { useProfile } from "@/context/ProfileContext";
 import { bi, primaryLang } from "@/lib/i18n";
+import { generateMathChallenge, type MathChallenge } from "@edtech/client-kit/parental-gate";
 import type { DeviceCodeData } from "@/types/api";
-
-interface MathChallenge {
-  expression: string;
-  answer: number;
-  options: number[];
-}
-
-function randomInt(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function generateMathChallenge(prevExpression?: string): MathChallenge {
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const opType = randomInt(0, 2);
-    let expression = "";
-    let answer = 0;
-
-    if (opType === 0) {
-      // Addition (e.g., 7 + 9 = 16)
-      const a = randomInt(6, 15);
-      const b = randomInt(5, 14);
-      expression = `${a} + ${b} = ?`;
-      answer = a + b;
-    } else if (opType === 1) {
-      // Subtraction (e.g., 19 − 7 = 12)
-      const a = randomInt(14, 26);
-      const b = randomInt(5, 12);
-      expression = `${a} − ${b} = ?`;
-      answer = a - b;
-    } else {
-      // Multiplication (e.g., 4 × 6 = 24)
-      const a = randomInt(3, 8);
-      const b = randomInt(3, 7);
-      expression = `${a} × ${b} = ?`;
-      answer = a * b;
-    }
-
-    if (prevExpression && expression === prevExpression) {
-      continue;
-    }
-
-    // Build 3 unique plausible distractors near the answer
-    const distractorSet = new Set<number>();
-    const offsets = [-4, -3, -2, -1, 1, 2, 3, 4, 5, -5];
-    while (distractorSet.size < 3) {
-      const offset = offsets[randomInt(0, offsets.length - 1)];
-      const candidate = answer + offset;
-      if (candidate > 0 && candidate !== answer) {
-        distractorSet.add(candidate);
-      }
-    }
-
-    const options = [answer, ...Array.from(distractorSet)];
-    // Fisher-Yates shuffle so the right answer is in a random slot
-    for (let i = options.length - 1; i > 0; i--) {
-      const j = randomInt(0, i);
-      [options[i], options[j]] = [options[j], options[i]];
-    }
-
-    return { expression, answer, options };
-  }
-
-  // Fallback (unreachable in practice)
-  return { expression: "9 + 7 = ?", answer: 16, options: [14, 16, 17, 19] };
-}
 
 export default function ParentTvPage() {
   const router = useRouter();
