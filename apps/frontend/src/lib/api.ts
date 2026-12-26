@@ -196,6 +196,10 @@ export const api = {
     const id = childId || getActiveChildId();
     return apiFetch(`/children/${id}/reset`, { method: "POST" });
   },
+  linkChildApp(childId?: string): Promise<ChildProfile> {
+    const id = childId || getActiveChildId();
+    return apiFetch(`/children/${id}/link-app`, { method: "POST" });
+  },
   resetAllProgress(): Promise<{ reset_children_count: number }> {
     return apiFetch("/children/reset-all", { method: "POST" });
   },

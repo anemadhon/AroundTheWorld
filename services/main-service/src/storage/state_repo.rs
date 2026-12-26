@@ -18,5 +18,14 @@ pub trait StateRepository: Send + Sync {
 
     fn load(&self) -> Result<PersistedRuntime, String>;
 
+    fn load_async(&self) -> RepoFuture<'_, Result<PersistedRuntime, String>> {
+        let res = self.load();
+        Box::pin(async move { res })
+    }
+
+    fn ping(&self) -> RepoFuture<'_, Result<(), String>> {
+        Box::pin(async { Ok(()) })
+    }
+
     fn save<'a>(&'a self, snapshot: &'a PersistedRuntime) -> RepoFuture<'a, Result<(), String>>;
 }

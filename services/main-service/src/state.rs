@@ -42,6 +42,9 @@ impl Default for PersistedRuntime {
             total_stars: 0,
             current_streak_days: 1,
             created_at: Utc::now(),
+            created_by_app: Some("system".to_string()),
+            linked_apps: None,
+            linked_to_current_app: None,
         };
         children.insert(default_child.id.clone(), default_child);
         Self {
@@ -64,6 +67,33 @@ pub struct AppState {
 }
 
 impl AppState {
+    /// Dependency-injected async constructor supporting PostgreSQL and async repositories.
+    pub async fn with_repositories_async(
+        pair_base_url: String,
+        catalog_repo: Arc<dyn CatalogRepository>,
+        state_repo: Arc<dyn StateRepository>,
+    ) -> Self {
+        let catalog = catalog_repo.dataset();
+        let catalog_etag = catalog_repo.etag().to_string();
+        let runtime = match state_repo.load_async().await {
+            Ok(rt) => rt,
+            Err(err) => {
+                tracing::warn!(%err, backend = state_repo.backend_name(), "Failed to load runtime state; falling back to default");
+                PersistedRuntime::default()
+            }
+        };
+
+        Self {
+            catalog_repo,
+            state_repo,
+            catalog,
+            catalog_etag,
+            pair_base_url,
+            runtime: RwLock::new(runtime),
+            sessions: RwLock::new(HashMap::new()),
+        }
+    }
+
     /// Dependency-injected constructor accepting pluggable `CatalogRepository` and `StateRepository`.
     pub fn with_repositories(
         pair_base_url: String,

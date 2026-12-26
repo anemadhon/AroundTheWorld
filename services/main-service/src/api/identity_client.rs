@@ -36,8 +36,11 @@ pub fn resolve_identity_service_url(is_ephemeral: bool) -> Option<String> {
     Some(trimmed.to_string())
 }
 
+const APP_ID: &str = "aroundtheworld";
+const APP_DISPLAY_NAME: &str = "AroundTheWorld";
+
 pub async fn list_children(base_url: &str) -> Result<Vec<ChildProfile>, String> {
-    let url = format!("{base_url}/api/v1/children");
+    let url = format!("{base_url}/api/v1/children?app={APP_ID}");
     let res = http_client()
         .get(&url)
         .send()
@@ -51,7 +54,7 @@ pub async fn list_children(base_url: &str) -> Result<Vec<ChildProfile>, String> 
 }
 
 pub async fn get_child(base_url: &str, child_id: &str) -> Result<Option<ChildProfile>, String> {
-    let url = format!("{base_url}/api/v1/children/{child_id}");
+    let url = format!("{base_url}/api/v1/children/{child_id}?app={APP_ID}");
     let res = http_client()
         .get(&url)
         .send()
@@ -69,9 +72,16 @@ pub async fn get_child(base_url: &str, child_id: &str) -> Result<Option<ChildPro
 
 pub async fn create_child(base_url: &str, payload: &Value) -> Result<ChildProfile, String> {
     let url = format!("{base_url}/api/v1/children");
+    let mut enriched = payload.clone();
+    if let Some(obj) = enriched.as_object_mut() {
+        obj.entry("app_id")
+            .or_insert_with(|| Value::String(APP_ID.to_string()));
+        obj.entry("app_display_name")
+            .or_insert_with(|| Value::String(APP_DISPLAY_NAME.to_string()));
+    }
     let res = http_client()
         .post(&url)
-        .json(payload)
+        .json(&enriched)
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -80,6 +90,28 @@ pub async fn create_child(base_url: &str, payload: &Value) -> Result<ChildProfil
     }
     let env: Envelope<ChildProfile> = res.json().await.map_err(|e| e.to_string())?;
     Ok(env.data)
+}
+
+pub async fn link_child_app(base_url: &str, child_id: &str) -> Result<Option<ChildProfile>, String> {
+    let url = format!("{base_url}/api/v1/children/{child_id}/link-app");
+    let payload = serde_json::json!({
+        "app_id": APP_ID,
+        "app_display_name": APP_DISPLAY_NAME,
+    });
+    let res = http_client()
+        .post(&url)
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if res.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    if !res.status().is_success() {
+        return Err(format!("identity link_child_app HTTP {}", res.status()));
+    }
+    let env: Envelope<ChildProfile> = res.json().await.map_err(|e| e.to_string())?;
+    Ok(Some(env.data))
 }
 
 pub async fn update_child(

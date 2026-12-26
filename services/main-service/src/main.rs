@@ -31,12 +31,10 @@ async fn main() {
         .unwrap_or_else(|_| PathBuf::from("data/runtime_state.json"));
 
     let catalog_repo = Arc::new(SeedCatalogRepository::load_embedded());
-    let state_repo = build_state_repository_from_env(state_path);
-    let state = Arc::new(AppState::with_repositories(
-        pair_base_url,
-        catalog_repo,
-        state_repo,
-    ));
+    let state_repo = build_state_repository_from_env(state_path).await;
+    let state = Arc::new(
+        AppState::with_repositories_async(pair_base_url, catalog_repo, state_repo).await,
+    );
     tracing::info!(
         continents = state.catalog.continents.len(),
         levels = state.catalog.levels.len(),
