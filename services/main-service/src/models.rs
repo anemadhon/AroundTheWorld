@@ -97,6 +97,14 @@ fn default_age_years() -> u8 {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ChildAppLink {
+    pub app_id: String,
+    pub app_display_name: String,
+    pub linked_at: DateTime<Utc>,
+    pub last_active_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChildProfile {
     pub id: String,
     pub nickname: String,
@@ -115,6 +123,12 @@ pub struct ChildProfile {
     pub total_stars: u32,
     pub current_streak_days: u32,
     pub created_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by_app: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linked_apps: Option<Vec<ChildAppLink>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linked_to_current_app: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

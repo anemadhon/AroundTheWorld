@@ -199,6 +199,9 @@ pub async fn create_child(
         total_stars: 0,
         current_streak_days: 1,
         created_at: Utc::now(),
+        created_by_app: Some("aroundtheworld".to_string()),
+        linked_apps: None,
+        linked_to_current_app: Some(true),
     };
 
     {
@@ -363,6 +366,47 @@ pub async fn reset_child(
     drop(rt);
     state.persist().await;
 
+    Json(ok_response(updated)).into_response()
+}
+
+pub async fn link_child_app(
+    State(state): State<Arc<AppState>>,
+    Path(child_id): Path<String>,
+) -> impl IntoResponse {
+    if let Some(identity_url) =
+        crate::api::identity_client::resolve_identity_service_url(state.state_repo.is_ephemeral())
+    {
+        if let Ok(remote_opt) =
+            crate::api::identity_client::link_child_app(&identity_url, &child_id).await
+        {
+            if let Some(rc) = remote_opt {
+                let mut rt = state.runtime.write().await;
+                let enriched = merge_app_stats(rc, rt.children.get(&child_id));
+                rt.children.insert(enriched.id.clone(), enriched.clone());
+                drop(rt);
+                state.persist().await;
+                return Json(ok_response(enriched)).into_response();
+            }
+            return (
+                StatusCode::NOT_FOUND,
+                Json(err_response("NOT_FOUND", "Profil anak tidak ditemukan")),
+            )
+                .into_response();
+        }
+    }
+
+    let mut rt = state.runtime.write().await;
+    let Some(child) = rt.children.get_mut(&child_id) else {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(err_response("NOT_FOUND", "Profil anak tidak ditemukan")),
+        )
+            .into_response();
+    };
+    child.linked_to_current_app = Some(true);
+    let updated = child.clone();
+    drop(rt);
+    state.persist().await;
     Json(ok_response(updated)).into_response()
 }
 

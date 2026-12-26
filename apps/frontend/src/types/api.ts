@@ -8,6 +8,13 @@ export interface BilingualText {
   en: string;
 }
 
+export interface ChildAppLink {
+  app_id: string;
+  app_display_name: string;
+  linked_at: string;
+  last_active_at: string;
+}
+
 export interface ChildProfile {
   id: string;
   nickname: string;
@@ -23,6 +30,9 @@ export interface ChildProfile {
   total_stars: number;
   current_streak_days: number;
   created_at: string;
+  created_by_app?: string;
+  linked_apps?: ChildAppLink[];
+  linked_to_current_app?: boolean;
 }
 
 export interface ContinentSummary {

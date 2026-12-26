@@ -183,6 +183,11 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     setActiveChildId(childId);
     const chosen = await api.getChild(childId);
     setProfile(chosen);
+    setAllProfiles((prev) =>
+      prev.some((c) => c.id === chosen.id)
+        ? prev.map((c) => (c.id === chosen.id ? chosen : c))
+        : [...prev, chosen]
+    );
     return chosen;
   }, []);
 

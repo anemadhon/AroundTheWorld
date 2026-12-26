@@ -13,6 +13,7 @@ import {
   StarStoryIcon,
 } from "@/components/StoryIcons";
 import { audioManager } from "@/lib/audio";
+import { api } from "@/lib/api";
 import type { ChildProfile, Gender } from "@/types/api";
 
 interface ChildProfileModalProps {
@@ -34,8 +35,26 @@ export function ChildProfileModal({
 
   const mode = profile.audio_mode;
   const completedProfiles = allProfiles.filter((c) => c.profile_completed);
+  // Profiles discovered from other EdTech apps (e.g. IslandOfWord) not yet linked to AroundTheWorld
+  const unlinkedFromOtherApps = completedProfiles.filter(
+    (c) =>
+      c.linked_to_current_app === false &&
+      ((c.linked_apps && c.linked_apps.length > 0) ||
+        (c.created_by_app &&
+          c.created_by_app !== "aroundtheworld" &&
+          c.created_by_app !== "system" &&
+          c.created_by_app !== "unknown"))
+  );
+  const discoveredSourceApp =
+    unlinkedFromOtherApps[0]?.linked_apps?.[0]?.app_display_name ||
+    (unlinkedFromOtherApps[0]?.created_by_app === "islandofword"
+      ? "IslandOfWord"
+      : unlinkedFromOtherApps[0]?.created_by_app) ||
+    "EdTech Studio";
 
-  const [isAddingNew, setIsAddingNew] = useState(!profile.profile_completed);
+  const [isAddingNew, setIsAddingNew] = useState(
+    !profile.profile_completed && unlinkedFromOtherApps.length === 0
+  );
   const [nickname, setNickname] = useState(
     profile.profile_completed ? profile.nickname : ""
   );
@@ -50,6 +69,7 @@ export function ChildProfileModal({
 
   const handleSelectExisting = async (childId: string) => {
     audioManager.playSfx("pop");
+    await api.linkChildApp(childId).catch(() => {});
     const chosen = await switchProfile(childId);
     onComplete(chosen);
   };
@@ -127,6 +147,50 @@ export function ChildProfileModal({
             <span className="hidden sm:inline">{bi(mode, "Tutup", "Close")}</span>
           </button>
         </div>
+
+        {/* Cross-App Profile Discovery Notification */}
+        {unlinkedFromOtherApps.length > 0 && (
+          <div className="mt-4 rounded-3xl border-[3px] border-amber-300 bg-amber-50 p-4 shadow-sm sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <div className="font-display text-lg font-bold text-amber-900 sm:text-xl">
+                  {primaryLang(
+                    mode,
+                    `Data anak ditemukan dari ${discoveredSourceApp}!`,
+                    `Child profile found from ${discoveredSourceApp}!`
+                  )}
+                </div>
+                <p className="text-sm font-bold text-amber-800 sm:text-base">
+                  {primaryLang(
+                    mode,
+                    `Kamu pernah bermain ${discoveredSourceApp} sebelumnya. Mau pakai data ${unlinkedFromOtherApps.map((c) => c.nickname).join(", ")} di AroundTheWorld?`,
+                    `You played ${discoveredSourceApp} before. Would you like to use ${unlinkedFromOtherApps.map((c) => c.nickname).join(", ")}'s profile in AroundTheWorld?`
+                  )}
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectExisting(unlinkedFromOtherApps[0].id)}
+                  className="font-display rounded-full bg-emerald-500 px-5 py-2.5 text-sm font-bold text-white shadow cursor-pointer sm:text-base"
+                >
+                  {primaryLang(mode, "Ya, Pakai Data Ini", "Yes, Use This")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioManager.playSfx("tick");
+                    setIsAddingNew(true);
+                    setNickname("");
+                  }}
+                  className="font-display rounded-full border-2 border-amber-400 bg-white px-4 py-2.5 text-sm font-bold text-amber-900 cursor-pointer sm:text-base"
+                >
+                  {primaryLang(mode, "+ Tambah Data Baru", "+ Add New")}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Existing Saved Profiles Switcher (if siblings exist) */}
         {completedProfiles.length > 0 && (

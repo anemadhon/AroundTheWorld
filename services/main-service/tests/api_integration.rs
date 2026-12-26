@@ -546,3 +546,106 @@ async fn flag_builder_complete_awards_stars_and_marks_explored() {
     assert_eq!(body2["data"]["total_stars"], 4);
     assert_eq!(body2["data"]["newly_explored_count"], 0);
 }
+
+#[tokio::test]
+async fn postgres_state_repository_persists_across_reloads() {
+    let db_url = std::env::var("TEST_DATABASE_URL")
+        .or_else(|_| std::env::var("DATABASE_URL"))
+        .unwrap_or_default();
+    if db_url.trim().is_empty() {
+        return;
+    }
+
+    use around_the_world_backend::storage::{PostgresStateRepository, SeedCatalogRepository};
+
+    let repo = Arc::new(
+        PostgresStateRepository::connect(&db_url, None, true)
+            .await
+            .expect("connect aroundtheworld postgres repo"),
+    );
+    let state = Arc::new(
+        AppState::with_repositories_async(
+            "http://localhost:3005/pair".into(),
+            Arc::new(SeedCatalogRepository::load_embedded()),
+            repo,
+        )
+        .await,
+    );
+    let app = build_router(state);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/children")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({"nickname": "ATWPGKid", "age_years": 5, "gender": "boy"}).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::CREATED);
+    let child_id = json_body(res).await["data"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let res_build = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/v1/children/{child_id}/builder-complete"))
+                .header("content-type", "application/json")
+                .body(Body::from(json!({"built_iso2": ["ID", "JP"]}).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_build.status(), StatusCode::OK);
+
+    // Reload fresh AppState from PostgreSQL to verify persistence
+    let repo2 = Arc::new(
+        PostgresStateRepository::connect(&db_url, None, true)
+            .await
+            .expect("reconnect aroundtheworld postgres repo"),
+    );
+    let state2 = Arc::new(
+        AppState::with_repositories_async(
+            "http://localhost:3005/pair".into(),
+            Arc::new(SeedCatalogRepository::load_embedded()),
+            repo2,
+        )
+        .await,
+    );
+    let app2 = build_router(state2);
+
+    let res_get = app2
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri(format!("/api/v1/children/{child_id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_get.status(), StatusCode::OK);
+    assert_eq!(json_body(res_get).await["data"]["total_stars"], 2);
+
+    // Cleanup test child
+    let _ = app2
+        .oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/v1/children/{child_id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+}

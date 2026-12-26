@@ -45,6 +45,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
                 .delete(learning::delete_child),
         )
         .route("/children/{child_id}/reset", post(learning::reset_child))
+        .route("/children/{child_id}/link-app", post(learning::link_child_app))
         .route("/children/{child_id}/explore/{iso2}", post(learning::explore_flag))
         .route(
             "/children/{child_id}/memory-complete",
