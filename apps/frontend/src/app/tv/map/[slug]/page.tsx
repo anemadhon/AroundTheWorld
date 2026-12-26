@@ -616,10 +616,10 @@ export default function Continent3DMapPage() {
                       profile.ui_locale
                     )
                   }
-                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-3 py-2.5 text-sm font-bold text-white shadow-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
+                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-3 py-2.5 text-xs font-bold text-white shadow-sm sm:text-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
                 >
                   <SoundStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
-                  <span>{primaryLang(mode, "Suara", "Hear")}</span>
+                  <span className="truncate">{primaryLang(mode, "Dengarkan Nama", "Hear Name")}</span>
                 </TvFocusableButton>
 
                 <TvFocusableButton
@@ -630,10 +630,10 @@ export default function Continent3DMapPage() {
                       profile.ui_locale
                     )
                   }
-                  className="font-display flex items-center justify-center gap-1.5 rounded-full border-2 border-[#DBEAFE] bg-[#EFF7FF] px-3 py-2.5 text-sm font-bold text-slate-800 shadow-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
+                  className="font-display flex items-center justify-center gap-1.5 rounded-full border-2 border-[#DBEAFE] bg-[#EFF7FF] px-3 py-2.5 text-xs font-bold text-slate-800 shadow-sm sm:text-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
                 >
                   <BulbStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
-                  <span>{primaryLang(mode, "Cerita", "Story")}</span>
+                  <span className="truncate">{primaryLang(mode, "Bacakan Cerita", "Read Story")}</span>
                 </TvFocusableButton>
 
                 <TvFocusableButton
@@ -645,10 +645,10 @@ export default function Continent3DMapPage() {
                       )}&flag=${encodeURIComponent(activeFlag.iso2)}`
                     );
                   }}
-                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-blue-600 px-3 py-2.5 text-sm font-bold text-white shadow-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
+                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-blue-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm sm:text-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
                 >
                   <CompassStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
-                  <span>{primaryLang(mode, "Detail", "Details")}</span>
+                  <span className="truncate">{primaryLang(mode, "Lihat Detail", "View Details")}</span>
                 </TvFocusableButton>
               </div>
             </div>

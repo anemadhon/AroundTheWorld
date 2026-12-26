@@ -444,7 +444,7 @@ export default function ExploreContinentBySubregionPage() {
               className="font-display flex items-center justify-center gap-2 rounded-full bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-md md:gap-3 md:pl-5 md:pr-8 md:text-xl lg:text-2xl"
             >
               <SoundStoryIcon className="h-7 w-7 shrink-0 md:h-9 md:w-9" />
-              <span>{primaryLang(mode, "Dengar Suara", "Hear Sound")}</span>
+              <span>{primaryLang(mode, "Dengarkan Nama", "Hear Name")}</span>
             </TvFocusableButton>
 
             <TvFocusableButton

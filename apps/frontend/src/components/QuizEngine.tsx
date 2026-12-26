@@ -354,7 +354,7 @@ export function QuizEngine({
               className="font-display flex items-center gap-2.5 rounded-full bg-orange-500 px-6 py-3 text-lg font-bold text-white shadow-lg md:gap-3 md:px-9 md:py-4 md:text-2xl"
             >
               <ReplayStoryIcon className="h-7 w-7 md:h-9 md:w-9" />
-              <span>{bi(langMode, "Main Lagi!", "Play Again!")}</span>
+              <span>{bi(langMode, "Main Lagi", "Play Again")}</span>
             </TvFocusableButton>
             <TvFocusableButton
               onClick={() => router.push("/tv/passport")}

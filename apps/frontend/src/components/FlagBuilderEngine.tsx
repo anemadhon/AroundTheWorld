@@ -784,11 +784,11 @@ export function FlagBuilderEngine({
               className="font-display flex items-center gap-3 rounded-full bg-orange-500 px-8 py-3.5 text-xl font-bold text-white shadow-lg md:px-10 md:py-4 md:text-2xl"
             >
               <ReplayStoryIcon className="h-8 w-8 md:h-9 md:w-9" />
-              <span>{bi(mode, "Susun Lagi", "Build Again")}</span>
+              <span>{bi(mode, "Main Lagi", "Play Again")}</span>
             </TvFocusableButton>
             <TvFocusableButton
               onClick={handleBack}
-              className="font-display flex items-center gap-3 rounded-full bg-blue-600 px-8 py-3.5 text-xl font-bold text-white shadow-lg md:px-10 md:py-4 md:text-2xl"
+              className="font-display flex items-center gap-3 rounded-full border-[3px] border-[#DBEAFE] bg-white px-8 py-3.5 text-xl font-bold text-slate-800 shadow-sm md:px-10 md:py-4 md:text-2xl"
             >
               <BackArrowStoryIcon className="h-7 w-7 md:h-8 md:w-8" />
               <span>{bi(mode, "Kembali", "Back")}</span>
@@ -850,7 +850,7 @@ export function FlagBuilderEngine({
                 className="flex items-center gap-1.5 rounded-full border-2 border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 md:px-4 md:text-sm"
               >
                 <SoundStoryIcon className="h-5 w-5 md:h-6 md:w-6" />
-                <span>{primaryLang(mode, "Dengar", "Listen")}</span>
+                <span>{primaryLang(mode, "Ulangi Suara", "Repeat Voice")}</span>
               </TvFocusableButton>
 
               {!roundCompleted && (

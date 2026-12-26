@@ -9,8 +9,8 @@ import { bi, primaryLang } from "@/lib/i18n";
 import {
   CloseStoryIcon,
   CompassStoryIcon,
+  GamepadStoryIcon,
   MedalStampStoryIcon,
-  MemoryCardsStoryIcon,
   PassportStoryIcon,
   QuizTargetStoryIcon,
   StarStoryIcon,
@@ -91,13 +91,13 @@ export function StarsPassportModal({ onClose }: StarsPassportModalProps) {
       ),
     },
     {
-      icon: <MemoryCardsStoryIcon className="h-12 w-12 shrink-0 md:h-14 md:w-14" />,
-      badgeBg: "bg-emerald-50 border-emerald-200",
-      title: bi(mode, "3. Main Kartu Memori", "3. Play Memory Match"),
+      icon: <GamepadStoryIcon className="h-12 w-12 shrink-0 md:h-14 md:w-14" />,
+      badgeBg: "bg-violet-50 border-violet-200",
+      title: bi(mode, "3. Main Game Interaktif Lainnya", "3. Play More Interactive Games"),
       desc: primaryLang(
         mode,
-        "Cocokkan semua pasangan bendera untuk bonus +1 Bintang!",
-        "Match all flag pairs to win a bonus +1 Star!"
+        "Main Kartu Memori (+1 Bintang), Susun Bendera & Puzzle Bendera (+2 Bintang)!",
+        "Play Memory Match (+1 Star), Flag Builder & Flag Puzzle (+2 Stars)!"
       ),
     },
   ];

@@ -494,7 +494,7 @@ export default function Country3DMapPage() {
                 className="font-display flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-3 py-2.5 text-sm font-bold text-white shadow-md md:gap-2 md:px-4 md:py-3 md:text-lg lg:text-xl"
               >
                 <SoundStoryIcon className="h-6 w-6 shrink-0 md:h-8 md:w-8" />
-                <span>{primaryLang(mode, "Dengar Nama", "Hear Name")}</span>
+                <span>{primaryLang(mode, "Dengarkan Nama", "Hear Name")}</span>
               </TvFocusableButton>
 
               <TvFocusableButton
@@ -510,7 +510,7 @@ export default function Country3DMapPage() {
                 className="font-display col-span-2 flex items-center justify-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-[#EFF7FF] px-4 py-2.5 text-sm font-bold text-slate-800 shadow-sm md:text-lg lg:text-xl"
               >
                 <BulbStoryIcon className="h-6 w-6 shrink-0 md:h-8 md:w-8" />
-                <span>{bi(mode, "Bacakan Cerita Bendera", "Read Flag Story")}</span>
+                <span>{bi(mode, "Bacakan Cerita", "Read Story")}</span>
               </TvFocusableButton>
             </div>
           </div>
