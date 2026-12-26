@@ -186,8 +186,9 @@ impl PostgresStateRepository {
             active_child_ids.insert(cid.clone());
         }
 
-        // Remove children that were explicitly deleted
-        let keep_ids: Vec<String> = active_child_ids.iter().cloned().collect();
+        // Deterministic sorted order prevents lock-order inversions across transactions
+        let mut keep_ids: Vec<String> = active_child_ids.into_iter().collect();
+        keep_ids.sort();
         if keep_ids.is_empty() {
             sqlx::query("DELETE FROM aroundtheworld.child_stats")
                 .execute(&mut *tx)
@@ -201,7 +202,7 @@ impl PostgresStateRepository {
                 .map_err(|e| e.to_string())?;
         }
 
-        for child_id in &active_child_ids {
+        for child_id in &keep_ids {
             let child_opt = snapshot.children.get(child_id);
             let total_stars = child_opt.map(|c| c.total_stars as i32).unwrap_or(0);
             let streak = child_opt
@@ -254,7 +255,10 @@ impl PostgresStateRepository {
                 .await
                 .map_err(|e| e.to_string())?;
 
-                for (iso2, fp) in child_flags {
+                let mut sorted_flags: Vec<(String, FlagProgress)> = child_flags.into_iter().collect();
+                sorted_flags.sort_by(|a, b| a.0.cmp(&b.0));
+
+                for (iso2, fp) in sorted_flags {
                     let iso_upper = iso2.trim().to_uppercase();
                     if iso_upper.len() != 2 {
                         continue;

@@ -46,6 +46,7 @@ export function QuizEngine({
   const minRequired = getMinExploreForChild(profile);
 
   const [session, setSession] = useState<LearningSession | null>(null);
+  const [loadError, setLoadError] = useState(false);
   const [qIndex, setQIndex] = useState(0);
   const [wrongPicks, setWrongPicks] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
@@ -72,6 +73,7 @@ export function QuizEngine({
 
   const loadSession = useCallback(async () => {
     if (profileLoading) return;
+    setLoadError(false);
     setFinished(false);
     setQIndex(0);
     setWrongPicks([]);
@@ -89,8 +91,12 @@ export function QuizEngine({
             ? ({ type: "continent", continent_slug: continentSlug } as const)
             : ({ type: "level", level_id: levelId || "asia-southeast" } as const);
 
-    const sess = await api.startSession(mode, scope, profile.id);
-    setSession(sess);
+    try {
+      const sess = await api.startSession(mode, scope, profile.id);
+      setSession(sess);
+    } catch {
+      setLoadError(true);
+    }
   }, [mode, levelId, continentSlug, worldScope, profile.id, profile.age_years, profile.age_group, profileLoading]);
 
   useEffect(() => {
@@ -99,13 +105,16 @@ export function QuizEngine({
     return () => audioManager.stopSpeech();
   }, [loadSession, profileLoading]);
 
-  // Pre-warm instant joyful praise & victory voices for 0ms reaction on correct answers
+  // Defer praise pre-warming slightly so Question #1's TTS always gets instant top priority
   useEffect(() => {
-    audioManager.prefetchGamePraises(
-      profile.audio_mode,
-      profile.ui_locale,
-      profile.profile_completed ? profile.nickname : undefined
-    );
+    const timer = window.setTimeout(() => {
+      audioManager.prefetchGamePraises(
+        profile.audio_mode,
+        profile.ui_locale,
+        profile.profile_completed ? profile.nickname : undefined
+      );
+    }, 1200);
+    return () => window.clearTimeout(timer);
   }, [
     profile.audio_mode,
     profile.ui_locale,
@@ -270,7 +279,30 @@ export function QuizEngine({
         }
       />
 
-      {!session ? (
+      {loadError ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          <p className="font-display text-2xl font-bold text-slate-700 md:text-3xl">
+            {bi(langMode, "Kuis gagal dimuat, yuk coba lagi!", "Failed to load quiz, let's try again!")}
+          </p>
+          <div className="flex items-center gap-3">
+            <TvFocusableButton
+              defaultFocus
+              onClick={() => loadSession()}
+              className="font-display flex items-center gap-2 rounded-full bg-orange-500 px-7 py-3 text-lg font-bold text-white shadow-lg"
+            >
+              <ReplayStoryIcon className="h-7 w-7" />
+              <span>{bi(langMode, "Coba Lagi", "Try Again")}</span>
+            </TvFocusableButton>
+            <TvFocusableButton
+              onClick={handleBack}
+              className="font-display flex items-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-white px-7 py-3 text-lg font-bold text-slate-800 shadow-sm"
+            >
+              <BackArrowStoryIcon className="h-7 w-7" />
+              <span>{bi(langMode, "Kembali", "Back")}</span>
+            </TvFocusableButton>
+          </div>
+        </div>
+      ) : !session ? (
         <div className="flex flex-1 items-center justify-center font-display text-3xl text-slate-600">
           {bi(langMode, "Menyiapkan Kuis Seru...", "Preparing Fun Quiz...")}
         </div>

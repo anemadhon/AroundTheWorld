@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 
 use crate::models::{
     AgeGroup, AudioMode, ChildProfile, DeviceCodeRecord, FlagProgress, Gender, LearningSession,
@@ -64,6 +64,7 @@ pub struct AppState {
     pub pair_base_url: String,
     pub runtime: RwLock<PersistedRuntime>,
     pub sessions: RwLock<HashMap<String, LearningSession>>,
+    persist_lock: Mutex<()>,
 }
 
 impl AppState {
@@ -91,6 +92,7 @@ impl AppState {
             pair_base_url,
             runtime: RwLock::new(runtime),
             sessions: RwLock::new(HashMap::new()),
+            persist_lock: Mutex::new(()),
         }
     }
 
@@ -118,6 +120,7 @@ impl AppState {
             pair_base_url,
             runtime: RwLock::new(runtime),
             sessions: RwLock::new(HashMap::new()),
+            persist_lock: Mutex::new(()),
         }
     }
 
@@ -131,6 +134,8 @@ impl AppState {
     }
 
     pub async fn persist(&self) {
+        // Serialize persistence writes to eliminate PostgreSQL row-lock deadlocks on rapid clicks
+        let _guard = self.persist_lock.lock().await;
         let snapshot = self.runtime.read().await.clone();
         if let Err(err) = self.state_repo.save(&snapshot).await {
             tracing::warn!(%err, backend = self.state_repo.backend_name(), "Failed to persist runtime state");
