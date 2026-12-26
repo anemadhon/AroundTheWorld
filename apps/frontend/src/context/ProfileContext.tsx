@@ -110,6 +110,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         list.find((c) => c.id === DEFAULT_CHILD_ID) ||
         list[0];
       if (matched) {
+        audioManager.setVoiceProfile(matched.gender, matched.age_years);
         setActiveChildId(matched.id);
         setProfile(matched);
       }
@@ -147,9 +148,11 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     ): Promise<ChildProfile> => {
       const id = getActiveChildId();
       const optimistic = { ...profile, ...patch };
+      audioManager.setVoiceProfile(optimistic.gender, optimistic.age_years);
       setProfile(optimistic);
       try {
         const updated = await api.updateChild(patch, id);
+        audioManager.setVoiceProfile(updated.gender, updated.age_years);
         setProfile(updated);
         setAllProfiles((prev) =>
           prev.map((c) => (c.id === updated.id ? updated : c))
@@ -171,6 +174,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         ui_locale: profile.ui_locale,
         audio_mode: profile.audio_mode,
       });
+      audioManager.setVoiceProfile(created.gender, created.age_years);
       setActiveChildId(created.id);
       setProfile(created);
       setAllProfiles((prev) => [...prev.filter((c) => c.id !== created.id), created]);
@@ -182,6 +186,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const switchProfile = useCallback(async (childId: string): Promise<ChildProfile> => {
     setActiveChildId(childId);
     const chosen = await api.getChild(childId);
+    audioManager.setVoiceProfile(chosen.gender, chosen.age_years);
     setProfile(chosen);
     setAllProfiles((prev) =>
       prev.some((c) => c.id === chosen.id)

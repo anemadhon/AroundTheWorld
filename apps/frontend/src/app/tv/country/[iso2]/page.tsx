@@ -10,6 +10,7 @@ import {
   ContinentStoryIcon,
   GlobeStoryIcon,
   PinStoryIcon,
+  ReplayStoryIcon,
   SoundStoryIcon,
   SparkleStoryIcon,
 } from "@/components/StoryIcons";
@@ -78,12 +79,11 @@ const CONTINENT_THEMES: Record<
   },
 };
 
-type CameraPreset = "tilt" | "rotate" | "top";
+type CameraPreset = "top" | "rotate";
 
 const CAMERA_TRANSFORMS: Record<CameraPreset, string> = {
-  tilt: "perspective(1100px) rotateX(22deg) rotateZ(-3deg)",
-  rotate: "perspective(1100px) rotateX(19deg) rotateZ(6deg)",
   top: "perspective(1100px) rotateX(0deg) rotateZ(0deg)",
+  rotate: "perspective(1100px) rotateX(22deg) rotateZ(-4deg)",
 };
 
 export default function Country3DMapPage() {
@@ -94,7 +94,7 @@ export default function Country3DMapPage() {
 
   const [flag, setFlag] = useState<FlagDetail | null>(null);
   const [geo, setGeo] = useState<Country3DGeometry | null>(null);
-  const [camera, setCamera] = useState<CameraPreset>("tilt");
+  const [camera, setCamera] = useState<CameraPreset>("top");
   const [loading, setLoading] = useState(true);
 
   const handleBack = useCallback(() => {
@@ -404,27 +404,26 @@ export default function Country3DMapPage() {
               </div>
             </div>
 
-            {/* Interactive 3D Camera Angle Controls */}
-            <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 md:gap-3">
-              {(
-                [
-                  ["tilt", primaryLang(mode, "3D Miring", "3D Tilt")],
-                  ["rotate", primaryLang(mode, "3D Putar", "3D Angle")],
-                  ["top", primaryLang(mode, "Tampak Atas", "Top View")],
-                ] as const
-              ).map(([preset, label]) => (
-                <TvFocusableButton
-                  key={preset}
-                  onClick={() => setCamera(preset)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold shadow-sm md:px-5 md:py-2 md:text-base lg:text-lg ${
-                    camera === preset
-                      ? "bg-blue-600 text-white"
-                      : "border-2 border-[#DBEAFE] bg-white text-slate-700"
-                  }`}
-                >
-                  {label}
-                </TvFocusableButton>
-              ))}
+            {/* Single 3D Camera Toggle Control (Default: Top-Down View) */}
+            <div className="flex shrink-0 items-center justify-center">
+              <TvFocusableButton
+                onClick={() => {
+                  audioManager.playSfx("tick");
+                  setCamera((prev) => (prev === "top" ? "rotate" : "top"));
+                }}
+                className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-extrabold text-white shadow-md md:px-6 md:py-2.5 md:text-base lg:text-lg ${
+                  camera === "rotate"
+                    ? "bg-blue-700 ring-2 ring-amber-300"
+                    : "bg-sky-600"
+                }`}
+              >
+                <ReplayStoryIcon className="h-5 w-5 shrink-0 md:h-6 md:w-6" />
+                <span>
+                  {camera === "top"
+                    ? primaryLang(mode, "Putar Peta 3D", "Rotate 3D Map")
+                    : primaryLang(mode, "Tampak Atas", "Top View")}
+                </span>
+              </TvFocusableButton>
             </div>
           </div>
 
@@ -495,7 +494,7 @@ export default function Country3DMapPage() {
                 className="font-display flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-3 py-2.5 text-sm font-bold text-white shadow-md md:gap-2 md:px-4 md:py-3 md:text-lg lg:text-xl"
               >
                 <SoundStoryIcon className="h-6 w-6 shrink-0 md:h-8 md:w-8" />
-                <span>{primaryLang(mode, "Dengar Nama", "Hear Name")}</span>
+                <span>{primaryLang(mode, "Dengarkan Nama", "Hear Name")}</span>
               </TvFocusableButton>
 
               <TvFocusableButton
@@ -511,7 +510,7 @@ export default function Country3DMapPage() {
                 className="font-display col-span-2 flex items-center justify-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-[#EFF7FF] px-4 py-2.5 text-sm font-bold text-slate-800 shadow-sm md:text-lg lg:text-xl"
               >
                 <BulbStoryIcon className="h-6 w-6 shrink-0 md:h-8 md:w-8" />
-                <span>{bi(mode, "Bacakan Cerita Bendera", "Read Flag Story")}</span>
+                <span>{bi(mode, "Bacakan Cerita", "Read Story")}</span>
               </TvFocusableButton>
             </div>
           </div>

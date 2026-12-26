@@ -195,6 +195,37 @@ export default function ExploreContinentBySubregionPage() {
     setIndex(0);
   };
 
+  useEffect(() => {
+    if (profileLoading) return;
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    const cleanName = profile.profile_completed ? profile.nickname?.trim() : "";
+    audioManager.prefetchBilingual(
+      cleanName
+        ? { id: `Hore! Hebat sekali, ${cleanName}!`, en: `Hooray! Awesome job, ${cleanName}!` }
+        : { id: "Hore! Hebat sekali!", en: "Hooray! Awesome job!" },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+    audioManager.prefetchBilingual(
+      {
+        id: `Ayo main Game Interaktif di ${continentName.id}!`,
+        en: `Let's play Interactive Games in ${continentName.en}!`,
+      },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+  }, [
+    profileLoading,
+    profile.gender,
+    profile.age_years,
+    profile.profile_completed,
+    profile.nickname,
+    profile.audio_mode,
+    profile.ui_locale,
+    continentName.id,
+    continentName.en,
+  ]);
+
   const goPrev = () => {
     if (activeFlags.length === 0) return;
     setIndex((i) => (i - 1 + activeFlags.length) % activeFlags.length);
@@ -444,7 +475,7 @@ export default function ExploreContinentBySubregionPage() {
               className="font-display flex items-center justify-center gap-2 rounded-full bg-orange-500 px-4 py-3 text-base font-bold text-white shadow-md md:gap-3 md:pl-5 md:pr-8 md:text-xl lg:text-2xl"
             >
               <SoundStoryIcon className="h-7 w-7 shrink-0 md:h-9 md:w-9" />
-              <span>{primaryLang(mode, "Dengar Suara", "Hear Sound")}</span>
+              <span>{primaryLang(mode, "Dengarkan Nama", "Hear Name")}</span>
             </TvFocusableButton>
 
             <TvFocusableButton

@@ -94,6 +94,37 @@ export default function Continent3DMapPage() {
       .finally(() => setLoading(false));
   }, [params.slug, profile.id, profileLoading]);
 
+  useEffect(() => {
+    if (profileLoading) return;
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    const cleanName = profile.profile_completed ? profile.nickname?.trim() : "";
+    audioManager.prefetchBilingual(
+      cleanName
+        ? { id: `Hore! Hebat sekali, ${cleanName}!`, en: `Hooray! Awesome job, ${cleanName}!` }
+        : { id: "Hore! Hebat sekali!", en: "Hooray! Awesome job!" },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+    audioManager.prefetchBilingual(
+      {
+        id: `Ayo main Game Interaktif di ${cName.id}!`,
+        en: `Let's play Interactive Games in ${cName.en}!`,
+      },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+  }, [
+    profileLoading,
+    profile.gender,
+    profile.age_years,
+    profile.profile_completed,
+    profile.nickname,
+    profile.audio_mode,
+    profile.ui_locale,
+    cName.id,
+    cName.en,
+  ]);
+
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
     if (selectedSubId) {
@@ -196,7 +227,7 @@ export default function Continent3DMapPage() {
       .exploreFlag(flag.iso2, profile.id)
       .then((res) => {
         if (res.achievement_unlocked) {
-          window.setTimeout(() => setAchievement(res), 650);
+          window.setTimeout(() => setAchievement(res), 950);
         }
       })
       .catch(() => {});
@@ -616,10 +647,10 @@ export default function Continent3DMapPage() {
                       profile.ui_locale
                     )
                   }
-                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-3 py-2.5 text-sm font-bold text-white shadow-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
+                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-orange-500 px-3 py-2.5 text-xs font-bold text-white shadow-sm sm:text-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
                 >
                   <SoundStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
-                  <span>{primaryLang(mode, "Suara", "Hear")}</span>
+                  <span className="truncate">{primaryLang(mode, "Dengarkan Nama", "Hear Name")}</span>
                 </TvFocusableButton>
 
                 <TvFocusableButton
@@ -630,10 +661,10 @@ export default function Continent3DMapPage() {
                       profile.ui_locale
                     )
                   }
-                  className="font-display flex items-center justify-center gap-1.5 rounded-full border-2 border-[#DBEAFE] bg-[#EFF7FF] px-3 py-2.5 text-sm font-bold text-slate-800 shadow-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
+                  className="font-display flex items-center justify-center gap-1.5 rounded-full border-2 border-[#DBEAFE] bg-[#EFF7FF] px-3 py-2.5 text-xs font-bold text-slate-800 shadow-sm sm:text-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
                 >
                   <BulbStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
-                  <span>{primaryLang(mode, "Cerita", "Story")}</span>
+                  <span className="truncate">{primaryLang(mode, "Bacakan Cerita", "Read Story")}</span>
                 </TvFocusableButton>
 
                 <TvFocusableButton
@@ -645,10 +676,10 @@ export default function Continent3DMapPage() {
                       )}&flag=${encodeURIComponent(activeFlag.iso2)}`
                     );
                   }}
-                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-blue-600 px-3 py-2.5 text-sm font-bold text-white shadow-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
+                  className="font-display flex items-center justify-center gap-1.5 rounded-full bg-blue-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm sm:text-sm md:gap-2 md:px-5 md:text-lg lg:text-xl"
                 >
                   <CompassStoryIcon className="h-5 w-5 shrink-0 md:h-7 md:w-7" />
-                  <span>{primaryLang(mode, "Detail", "Details")}</span>
+                  <span className="truncate">{primaryLang(mode, "Lihat Detail", "View Details")}</span>
                 </TvFocusableButton>
               </div>
             </div>

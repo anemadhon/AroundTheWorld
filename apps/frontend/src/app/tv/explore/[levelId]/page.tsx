@@ -211,16 +211,16 @@ export default function ExploreLevelPage() {
               onClick={() => pronounceFlag(current)}
               className="font-display flex items-center gap-3 rounded-full bg-orange-500 py-3.5 pl-5 pr-8 text-xl font-bold text-white shadow-md lg:text-2xl"
             >
-              <SoundStoryIcon className="h-9 w-9" />
-              <span>{bi(mode, "Dengar Suara", "Hear Sound")}</span>
+              <SoundStoryIcon className="h-7 w-7 shrink-0 md:h-9 md:w-9" />
+              <span>{primaryLang(mode, "Dengarkan Nama", "Hear Name")}</span>
             </TvFocusableButton>
 
             <TvFocusableButton
               onClick={readStory}
-              className="font-display flex items-center gap-3 rounded-full border-[3px] border-[#DBEAFE] bg-white py-3.5 pl-5 pr-8 text-xl font-bold text-slate-800 shadow-sm lg:text-2xl"
+              className="font-display flex items-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-white px-4 py-3 text-base font-bold text-slate-800 shadow-sm md:gap-3 md:pl-5 md:pr-8 md:text-xl lg:text-2xl"
             >
-              <BulbStoryIcon className="h-9 w-9" />
-              <span>{bi(mode, "Bacakan Cerita", "Read Story")}</span>
+              <BulbStoryIcon className="h-7 w-7 shrink-0 md:h-9 md:w-9" />
+              <span>{primaryLang(mode, "Bacakan Cerita", "Read Story")}</span>
             </TvFocusableButton>
 
             <div
