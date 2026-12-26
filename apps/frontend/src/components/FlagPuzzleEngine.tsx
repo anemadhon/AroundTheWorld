@@ -191,9 +191,8 @@ export function FlagPuzzleEngine({
   const { profile, loading: profileLoading, refreshProfile } = useProfile();
   const mode = profile.audio_mode;
 
-  const [gridSize, setGridSize] = useState<PuzzleGridSize>(
-    profile.age_group === "3-4" ? "2x2" : "3x2"
-  );
+  // Automatically scale piece count by child age: < 5 yrs -> 4 pieces (2x2), >= 5 yrs -> 6 pieces (3x2)
+  const gridSize: PuzzleGridSize = profile.age_years < 5 ? "2x2" : "3x2";
   const [sessionFlags, setSessionFlags] = useState<FlagDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [roundIdx, setRoundIdx] = useState(0);
@@ -204,26 +203,17 @@ export function FlagPuzzleEngine({
   const [wrongPieceId, setWrongPieceId] = useState<number | null>(null);
   const [slotWrongCount, setSlotWrongCount] = useState(0);
   const [dragOverSlotId, setDragOverSlotId] = useState<number | null>(null);
-  const [showGuide, setShowGuide] = useState(profile.age_group === "3-4");
+  const [showGuide, setShowGuide] = useState(profile.age_years < 5);
   const [roundCompleted, setRoundCompleted] = useState(false);
   const [sessionWon, setSessionWon] = useState(false);
   const [earnedStars, setEarnedStars] = useState(0);
   const [feedbackText, setFeedbackText] = useState<string | null>(null);
 
   const rewardSentRef = useRef(false);
-  const gridInitializedRef = useRef(false);
 
   const cols = gridSize === "3x2" ? 3 : 2;
   const rows = 2;
   const pieces = useMemo(() => generateJigsawPieces(cols, rows), [cols, rows]);
-
-  useEffect(() => {
-    if (!profileLoading && !gridInitializedRef.current) {
-      gridInitializedRef.current = true;
-      setGridSize(profile.age_group === "3-4" ? "2x2" : "3x2");
-      setShowGuide(profile.age_group === "3-4");
-    }
-  }, [profileLoading, profile.age_group]);
 
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
@@ -252,11 +242,9 @@ export function FlagPuzzleEngine({
   );
 
   const startNewSession = useCallback(
-    async (overrideGrid?: PuzzleGridSize) => {
+    async () => {
       if (profileLoading) return;
-      const effectiveGrid =
-        overrideGrid ?? (profile.age_group === "3-4" ? "2x2" : "3x2");
-      const pieceCount = effectiveGrid === "3x2" ? 6 : 4;
+      const pieceCount = profile.age_years < 5 ? 4 : 6;
       setLoading(true);
       rewardSentRef.current = false;
 
@@ -290,12 +278,12 @@ export function FlagPuzzleEngine({
         setRoundIdx(0);
         setSessionWon(false);
         setEarnedStars(0);
-        resetRoundState(pieceCount, profile.age_group === "3-4");
+        resetRoundState(pieceCount, profile.age_years < 5);
       } finally {
         setLoading(false);
       }
     },
-    [continentSlug, profile.age_group, profile.id, profileLoading, resetRoundState]
+    [continentSlug, profile.age_years, profile.id, profileLoading, resetRoundState]
   );
 
   useEffect(() => {
@@ -350,14 +338,6 @@ export function FlagPuzzleEngine({
     }, 260);
     return () => window.clearTimeout(timer);
   }, [loading, sessionWon, roundIdx, currentFlag?.iso2]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleChangeGridSize = (nextSize: PuzzleGridSize) => {
-    if (nextSize === gridSize) return;
-    audioManager.playSfx("tick");
-    setGridSize(nextSize);
-    const nextCount = nextSize === "3x2" ? 6 : 4;
-    resetRoundState(nextCount, nextSize === "2x2" || profile.age_group === "3-4");
-  };
 
   const attemptPlacePiece = (pieceId: number, targetSlotId: number | null) => {
     if (!currentFlag || roundCompleted || sessionWon || targetSlotId === null) return;
@@ -503,15 +483,15 @@ export function FlagPuzzleEngine({
           <div className="flex flex-wrap items-center justify-center gap-4">
             <TvFocusableButton
               defaultFocus
-              onClick={() => startNewSession(gridSize)}
+              onClick={() => startNewSession()}
               className="font-display flex items-center gap-3 rounded-full bg-orange-500 px-8 py-3.5 text-xl font-bold text-white shadow-lg md:px-10 md:py-4 md:text-2xl"
             >
               <ReplayStoryIcon className="h-8 w-8 md:h-9 md:w-9" />
-              <span>{bi(mode, "Main Puzzle Lagi", "Play Puzzle Again")}</span>
+              <span>{bi(mode, "Main Lagi", "Play Again")}</span>
             </TvFocusableButton>
             <TvFocusableButton
               onClick={handleBack}
-              className="font-display flex items-center gap-3 rounded-full bg-blue-600 px-8 py-3.5 text-xl font-bold text-white shadow-lg md:px-10 md:py-4 md:text-2xl"
+              className="font-display flex items-center gap-3 rounded-full border-[3px] border-[#DBEAFE] bg-white px-8 py-3.5 text-xl font-bold text-slate-800 shadow-sm md:px-10 md:py-4 md:text-2xl"
             >
               <BackArrowStoryIcon className="h-7 w-7 md:h-8 md:w-8" />
               <span>{bi(mode, "Kembali", "Back")}</span>
@@ -557,34 +537,13 @@ export function FlagPuzzleEngine({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
-              {/* Grid Size Toggle: 4 Pieces (2x2) vs 6 Pieces (3x2) */}
-              {!roundCompleted && (
-                <div className="flex items-center rounded-full border-2 border-slate-200 bg-slate-100 p-0.5">
-                  {(["2x2", "3x2"] as PuzzleGridSize[]).map((sz) => (
-                    <TvFocusableButton
-                      key={sz}
-                      onClick={() => handleChangeGridSize(sz)}
-                      className={`rounded-full px-2.5 py-1 text-xs font-extrabold transition-colors md:px-3 ${
-                        gridSize === sz
-                          ? "bg-cyan-600 text-white shadow-sm"
-                          : "text-slate-600"
-                      }`}
-                    >
-                      {sz === "2x2"
-                        ? primaryLang(mode, "4 Keping", "4 Pcs")
-                        : primaryLang(mode, "6 Keping", "6 Pcs")}
-                    </TvFocusableButton>
-                  ))}
-                </div>
-              )}
-
               <TvFocusableButton
                 onClick={speakCurrentPrompt}
                 aria-label={bi(mode, "Ulangi Suara", "Repeat Voice")}
-                className="flex items-center gap-1.5 rounded-full border-2 border-sky-200 bg-sky-50 px-3 py-1 text-xs font-extrabold text-sky-700 md:text-sm"
+                className="flex items-center gap-1.5 rounded-full border-2 border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 md:px-4 md:text-sm"
               >
-                <SoundStoryIcon className="h-5 w-5" />
-                <span>{primaryLang(mode, "Dengar", "Listen")}</span>
+                <SoundStoryIcon className="h-5 w-5 md:h-6 md:w-6" />
+                <span>{primaryLang(mode, "Ulangi Suara", "Repeat Voice")}</span>
               </TvFocusableButton>
 
               {!roundCompleted && (
@@ -593,16 +552,16 @@ export function FlagPuzzleEngine({
                     audioManager.playSfx("tick");
                     setShowGuide((v) => !v);
                   }}
-                  className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-extrabold md:text-sm ${
+                  className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-extrabold md:px-4 md:text-sm ${
                     showGuide
                       ? "border-amber-400 bg-amber-50 text-amber-800"
                       : "border-slate-200 bg-white text-slate-700"
                   }`}
                 >
-                  <BulbStoryIcon className="h-5 w-5" />
+                  <BulbStoryIcon className="h-5 w-5 md:h-6 md:w-6" />
                   <span>
                     {showGuide
-                      ? primaryLang(mode, "Tutup Bayangan", "Hide Guide")
+                      ? primaryLang(mode, "Tutup Contoh", "Hide Guide")
                       : primaryLang(mode, "Intip Contoh", "Show Guide")}
                   </span>
                 </TvFocusableButton>
