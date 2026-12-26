@@ -21,6 +21,7 @@ pub struct FlagListQuery {
     pub level_id: Option<String>,
     pub search: Option<String>,
     pub child_id: Option<String>,
+    pub explored_only: Option<bool>,
 }
 
 #[derive(Debug, Serialize)]
@@ -242,6 +243,16 @@ pub async fn list_flags(
                 f.name_id.to_lowercase().contains(term)
                     || f.name_en.to_lowercase().contains(term)
                     || f.iso2.to_lowercase().contains(term)
+            } else {
+                true
+            }
+        })
+        .filter(|f| {
+            if q.explored_only.unwrap_or(false) {
+                progress_map
+                    .and_then(|pm| pm.get(&f.iso2))
+                    .map(|p| p.mastery_level >= 1)
+                    .unwrap_or(false)
             } else {
                 true
             }

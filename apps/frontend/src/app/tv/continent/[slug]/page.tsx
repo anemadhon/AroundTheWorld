@@ -8,14 +8,12 @@ import { FlagDisplay } from "@/components/FlagDisplay";
 import {
   CompassStoryIcon,
   ContinentStoryIcon,
-  FlagBuilderStoryIcon,
-  MemoryCardsStoryIcon,
-  PuzzleStoryIcon,
-  QuizTargetStoryIcon,
+  GamepadStoryIcon,
   StarStoryIcon,
 } from "@/components/StoryIcons";
 import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
 import { api } from "@/lib/api";
+import { audioManager } from "@/lib/audio";
 import { useProfile } from "@/context/ProfileContext";
 import { getMinExploreForChild } from "@/lib/gameRules";
 import { bi, primaryLang } from "@/lib/i18n";
@@ -33,12 +31,14 @@ const CONTINENT_NAMES: Record<string, { id: string; en: string }> = {
 export default function ContinentModeHubPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
-  const { profile } = useProfile();
+  const { profile, profileModalOpen, starsModalOpen, openProfileModal } =
+    useProfile();
   const mode = profile.audio_mode;
 
   const [continent, setContinent] = useState<ContinentSummary | null>(null);
 
   const handleBack = () => {
+    audioManager.stopSpeech();
     if (typeof window !== "undefined" && window.history.length > 1) {
       router.back();
     } else {
@@ -47,6 +47,7 @@ export default function ContinentModeHubPage() {
   };
 
   useTvSpatialNavigation({
+    enabled: !profileModalOpen && !starsModalOpen,
     onBack: handleBack,
   });
 
@@ -73,17 +74,36 @@ export default function ContinentModeHubPage() {
   const exploredPercent =
     totalFlags > 0 ? Math.round((exploredCount / totalFlags) * 100) : 0;
 
+  const enterContinentGames = (activeChild = profile) => {
+    audioManager.setVoiceProfile(activeChild.gender, activeChild.age_years);
+    audioManager.playSfx("pop");
+    router.push(`/tv/games/continent/${params.slug}`);
+  };
+
+  const handleOpenGames = () => {
+    if (!profile.profile_completed) {
+      openProfileModal((saved) => enterContinentGames(saved));
+      return;
+    }
+    enterContinentGames(profile);
+  };
+
   return (
     <TvSafeFrame showMobileTabs>
       <TopHud
         showBack
         onBack={handleBack}
-        titleIcon={<ContinentStoryIcon slug={params.slug} className="h-9 w-9 md:h-11 md:w-11" />}
+        titleIcon={
+          <ContinentStoryIcon
+            slug={params.slug}
+            className="h-9 w-9 md:h-11 md:w-11"
+          />
+        }
         title={pageTitle}
         showParentLock={false}
       />
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 md:gap-6">
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 md:gap-7">
         {/* Progress & Subregions Pill Summary */}
         <div className="flex flex-col items-center gap-2.5 text-center md:gap-3">
           <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3">
@@ -104,7 +124,7 @@ export default function ContinentModeHubPage() {
           </div>
 
           <h2 className="font-display text-2xl font-bold text-slate-800 md:text-4xl lg:text-5xl">
-            {bi(mode, "Mau main apa hari ini?", "Choose a Game Mode!")}
+            {bi(mode, "Mau main apa hari ini?", "Choose a Mode!")}
           </h2>
         </div>
 
@@ -122,108 +142,52 @@ export default function ContinentModeHubPage() {
           </div>
         )}
 
-        {/* 5 Direct Big Mode Cards: 3 core modes top row + 2 creative flag games bottom row on lg/TV */}
-        <div className="grid w-full max-w-6xl grid-cols-1 gap-3.5 sm:grid-cols-2 md:gap-5 lg:grid-cols-6">
+        {/* 2 Big Kid-Friendly Action Cards: Explore (3D Map) & Interactive Games (Continent-scoped) */}
+        <div className="grid w-full max-w-4xl grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
           <TvFocusableButton
             defaultFocus
-            onClick={() => router.push(`/tv/map/${params.slug}`)}
-            className="flex flex-row items-center gap-4 rounded-[26px] bg-blue-600 p-5 text-left text-white shadow-lg md:flex-col md:items-center md:gap-2.5 md:rounded-[32px] md:p-6 md:text-center lg:col-span-2"
+            onClick={() => {
+              audioManager.playSfx("pop");
+              router.push(`/tv/map/${params.slug}`);
+            }}
+            className="flex flex-row items-center gap-4 rounded-[28px] border-4 border-blue-300 bg-blue-600 p-6 text-left text-white shadow-xl md:flex-col md:items-center md:gap-3.5 md:rounded-[36px] md:p-9 md:text-center"
           >
-            <CompassStoryIcon className="h-16 w-16 shrink-0 md:h-18 md:w-18" />
+            <CompassStoryIcon className="h-18 w-18 shrink-0 md:h-24 md:w-24" />
             <div>
-              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
+              <div className="font-display text-2xl font-bold md:text-3xl lg:text-4xl">
                 {primaryLang(mode, "Jelajah", "Explore")}
               </div>
-              <div className="text-sm font-bold text-blue-100 md:text-base lg:text-lg">
-                {bi(mode, "Peta 3D per Sub-Wilayah", "3D Map by Subregion")}
-              </div>
-            </div>
-          </TvFocusableButton>
-
-          <TvFocusableButton
-            onClick={() => router.push(`/tv/quiz/continent/${params.slug}`)}
-            className="flex flex-row items-center gap-4 rounded-[26px] bg-orange-500 p-5 text-left text-white shadow-lg md:flex-col md:items-center md:gap-2.5 md:rounded-[32px] md:p-6 md:text-center lg:col-span-2"
-          >
-            <QuizTargetStoryIcon className="h-16 w-16 shrink-0 md:h-18 md:w-18" />
-            <div>
-              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
-                {primaryLang(mode, "Tebak Bendera", "Guess the Flag")}
-              </div>
-              <div className="text-sm font-bold text-orange-100 md:text-base lg:text-lg">
-                {exploredCount >= minRequired
-                  ? primaryLang(
-                      mode,
-                      `Dari ${exploredCount} negara yang dijelajahi`,
-                      `From ${exploredCount} explored flags`
-                    )
-                  : primaryLang(
-                      mode,
-                      `Jelajahi min. ${minRequired} negara (${exploredCount}/${minRequired})`,
-                      `Explore ${minRequired}+ flags (${exploredCount}/${minRequired})`
-                    )}
-              </div>
-            </div>
-          </TvFocusableButton>
-
-          <TvFocusableButton
-            onClick={() => router.push(`/tv/memory/continent/${params.slug}`)}
-            className="flex flex-row items-center gap-4 rounded-[26px] bg-emerald-500 p-5 text-left text-white shadow-lg md:flex-col md:items-center md:gap-2.5 md:rounded-[32px] md:p-6 md:text-center lg:col-span-2"
-          >
-            <MemoryCardsStoryIcon className="h-16 w-16 shrink-0 md:h-18 md:w-18" />
-            <div>
-              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
-                {primaryLang(mode, "Kartu Memori", "Memory Match")}
-              </div>
-              <div className="text-sm font-bold text-emerald-100 md:text-base lg:text-lg">
-                {exploredCount >= minRequired
-                  ? primaryLang(
-                      mode,
-                      `Dari ${exploredCount} negara • +1 Bintang`,
-                      `From ${exploredCount} flags • +1 Star`
-                    )
-                  : primaryLang(
-                      mode,
-                      `Jelajahi min. ${minRequired} negara (${exploredCount}/${minRequired})`,
-                      `Explore ${minRequired}+ flags (${exploredCount}/${minRequired})`
-                    )}
-              </div>
-            </div>
-          </TvFocusableButton>
-
-          <TvFocusableButton
-            onClick={() => router.push(`/tv/builder/continent/${params.slug}`)}
-            className="flex flex-row items-center gap-4 rounded-[26px] bg-violet-600 p-5 text-left text-white shadow-lg md:rounded-[32px] md:p-6 lg:col-span-3"
-          >
-            <FlagBuilderStoryIcon className="h-16 w-16 shrink-0 md:h-20 md:w-20" />
-            <div>
-              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
-                {primaryLang(mode, "Susun Bendera", "Flag Builder")}
-              </div>
-              <div className="text-sm font-bold text-violet-100 md:text-base lg:text-lg">
-                {primaryLang(
+              <div className="mt-1 text-sm font-bold text-blue-100 md:text-lg lg:text-xl">
+                {bi(
                   mode,
-                  "Rakit warna & simbol • +2 Bintang",
-                  "Build colors & symbols • +2 Stars"
+                  `Peta 3D & cerita bendera ${cName.id}`,
+                  `3D Map & flag stories in ${cName.en}`
                 )}
               </div>
             </div>
           </TvFocusableButton>
 
           <TvFocusableButton
-            onClick={() => router.push(`/tv/puzzle/continent/${params.slug}`)}
-            className="flex flex-row items-center gap-4 rounded-[26px] bg-cyan-600 p-5 text-left text-white shadow-lg sm:col-span-2 md:rounded-[32px] md:p-6 lg:col-span-3"
+            onClick={handleOpenGames}
+            className="flex flex-row items-center gap-4 rounded-[28px] border-4 border-violet-300 bg-violet-600 p-6 text-left text-white shadow-xl md:flex-col md:items-center md:gap-3.5 md:rounded-[36px] md:p-9 md:text-center"
           >
-            <PuzzleStoryIcon className="h-16 w-16 shrink-0 md:h-20 md:w-20" />
+            <GamepadStoryIcon className="h-18 w-18 shrink-0 md:h-24 md:w-24" />
             <div>
-              <div className="font-display text-2xl font-bold md:text-2xl lg:text-3xl">
-                {primaryLang(mode, "Puzzle Bendera", "Flag Puzzle")}
+              <div className="font-display text-2xl font-bold md:text-3xl lg:text-4xl">
+                {primaryLang(mode, "Game Interaktif", "Interactive Games")}
               </div>
-              <div className="text-sm font-bold text-cyan-100 md:text-base lg:text-lg">
-                {primaryLang(
-                  mode,
-                  "Susun kepingan gambar asli • +2 Bintang",
-                  "Solve jigsaw flag pieces • +2 Stars"
-                )}
+              <div className="mt-1 text-sm font-bold text-violet-100 md:text-lg lg:text-xl">
+                {exploredCount >= minRequired
+                  ? primaryLang(
+                      mode,
+                      `4 game seru khusus ${cName.id} • Siap Main!`,
+                      `4 fun ${cName.en} games • Ready!`
+                    )
+                  : primaryLang(
+                      mode,
+                      `Jelajahi min. ${minRequired} negara ${cName.id} (${exploredCount}/${minRequired})`,
+                      `Explore ${minRequired}+ ${cName.en} flags (${exploredCount}/${minRequired})`
+                    )}
               </div>
             </div>
           </TvFocusableButton>

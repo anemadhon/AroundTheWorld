@@ -121,6 +121,10 @@ export const api = {
       `/flags?continent=${encodeURIComponent(continentSlug)}&child_id=${id}`
     );
   },
+  getExploredFlags(childId?: string): Promise<FlagDetail[]> {
+    const id = childId || getActiveChildId();
+    return apiFetch(`/flags?explored_only=true&child_id=${id}`);
+  },
   getFlag(iso2: string, childId?: string): Promise<FlagDetail> {
     const id = childId || getActiveChildId();
     return apiFetch(`/flags/${encodeURIComponent(iso2)}?child_id=${id}`);
@@ -155,6 +159,7 @@ export const api = {
     scope:
       | { type: "level"; level_id: string }
       | { type: "continent"; continent_slug: string }
+      | { type: "world" }
       | { type: "daily_review" },
     childId?: string
   ): Promise<LearningSession> {

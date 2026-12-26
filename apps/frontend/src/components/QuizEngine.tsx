@@ -29,6 +29,7 @@ interface QuizEngineProps {
   mode: "listen_pick" | "daily_review";
   levelId?: string;
   continentSlug?: string;
+  worldScope?: boolean;
   backHref: string;
 }
 
@@ -36,6 +37,7 @@ export function QuizEngine({
   mode,
   levelId,
   continentSlug,
+  worldScope = false,
   backHref,
 }: QuizEngineProps) {
   const router = useRouter();
@@ -81,13 +83,15 @@ export function QuizEngine({
     const scope =
       mode === "daily_review"
         ? ({ type: "daily_review" } as const)
-        : continentSlug
-          ? ({ type: "continent", continent_slug: continentSlug } as const)
-          : ({ type: "level", level_id: levelId || "asia-southeast" } as const);
+        : worldScope
+          ? ({ type: "world" } as const)
+          : continentSlug
+            ? ({ type: "continent", continent_slug: continentSlug } as const)
+            : ({ type: "level", level_id: levelId || "asia-southeast" } as const);
 
     const sess = await api.startSession(mode, scope, profile.id);
     setSession(sess);
-  }, [mode, levelId, continentSlug, profile.id, profile.age_years, profile.age_group, profileLoading]);
+  }, [mode, levelId, continentSlug, worldScope, profile.id, profile.age_years, profile.age_group, profileLoading]);
 
   useEffect(() => {
     if (profileLoading) return;

@@ -649,3 +649,127 @@ async fn postgres_state_repository_persists_across_reloads() {
         .await
         .unwrap();
 }
+
+#[tokio::test]
+async fn world_scope_quiz_and_explored_flags_enforce_age_minimum() {
+    let app = test_app();
+
+    // Create age-5 child -> min_required = 4 flags
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/children")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({"nickname": "Nadia", "age_years": 5, "gender": "girl"}).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::CREATED);
+    let child_id = json_body(res).await["data"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // Explore only 2 flags across different continents -> still below min 4
+    for iso in ["ID", "FR"] {
+        let res_exp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/api/v1/children/{child_id}/explore/{iso}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res_exp.status(), StatusCode::OK);
+    }
+
+    let res_flags_2 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/flags?explored_only=true&child_id={child_id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_flags_2.status(), StatusCode::OK);
+    assert_eq!(
+        json_body(res_flags_2).await["data"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    let res_locked = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/v1/children/{child_id}/sessions"))
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({"mode": "listen_pick", "scope": {"type": "world"}}).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_locked.status(), StatusCode::CREATED);
+    assert_eq!(
+        json_body(res_locked).await["data"]["questions"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+
+    // Explore 2 more flags (total 4 across continents) -> world quiz unlocks!
+    for iso in ["JP", "BR"] {
+        let res_exp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/api/v1/children/{child_id}/explore/{iso}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res_exp.status(), StatusCode::OK);
+    }
+
+    let res_unlocked = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/v1/children/{child_id}/sessions"))
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({"mode": "listen_pick", "scope": {"type": "world"}}).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res_unlocked.status(), StatusCode::CREATED);
+    let body = json_body(res_unlocked).await;
+    let questions = body["data"]["questions"].as_array().unwrap();
+    assert!(!questions.is_empty());
+    let allowed = ["ID", "FR", "JP", "BR"];
+    for q in questions {
+        let target = q["target_iso2"].as_str().unwrap();
+        assert!(allowed.contains(&target), "unexpected target {target}");
+    }
+}
