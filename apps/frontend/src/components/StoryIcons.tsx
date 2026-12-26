@@ -507,3 +507,41 @@ export function TrashStoryIcon({ className = "h-6 w-6" }: IconProps) {
     </svg>
   );
 }
+
+export function GamepadStoryIcon({ className = "h-8 w-8" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      {/* Cheerful rounded storybook gamepad */}
+      <path
+        d="M14 14 H34 C39.5 14 43 18.5 42.5 24.5 L41.5 32.5 C41 36.2 38.2 38.5 34.8 38.5 C32.3 38.5 30.4 37.1 29.2 34.8 L27.8 32 H20.2 L18.8 34.8 C17.6 37.1 15.7 38.5 13.2 38.5 C9.8 38.5 7 36.2 6.5 32.5 L5.5 24.5 C5 18.5 8.5 14 14 14 Z"
+        fill="#A78BFA"
+        stroke="#4C1D95"
+        strokeWidth="2.8"
+        strokeLinejoin="round"
+      />
+      {/* Top shine */}
+      <path
+        d="M15 18 H33"
+        stroke="#EDE9FE"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      {/* D-Pad left */}
+      <rect x="13" y="21.5" width="4" height="10" rx="1.6" fill="#FFFFFF" stroke="#4C1D95" strokeWidth="1.4" />
+      <rect x="10" y="24.5" width="10" height="4" rx="1.6" fill="#FFFFFF" stroke="#4C1D95" strokeWidth="1.4" />
+      {/* Action buttons right */}
+      <circle cx="33.5" cy="23" r="2.7" fill="#FDE047" stroke="#4C1D95" strokeWidth="1.4" />
+      <circle cx="37.2" cy="27" r="2.7" fill="#FB7185" stroke="#4C1D95" strokeWidth="1.4" />
+      <circle cx="29.8" cy="27" r="2.7" fill="#34D399" stroke="#4C1D95" strokeWidth="1.4" />
+      <circle cx="33.5" cy="30.8" r="2.7" fill="#38BDF8" stroke="#4C1D95" strokeWidth="1.4" />
+      {/* Little sparkle star */}
+      <path
+        d="M24 5 L25.4 8.2 L28.8 9.2 L25.4 10.2 L24 13.4 L22.6 10.2 L19.2 9.2 L22.6 8.2 Z"
+        fill="#FACC15"
+        stroke="#B45309"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

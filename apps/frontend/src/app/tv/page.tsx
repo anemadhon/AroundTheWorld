@@ -7,9 +7,8 @@ import { TopHud } from "@/components/TopHud";
 import { GlobeMascot } from "@/components/GlobeMascot";
 import { FlagDisplay } from "@/components/FlagDisplay";
 import {
-  FlagBuilderStoryIcon,
+  GamepadStoryIcon,
   PlayStoryIcon,
-  PuzzleStoryIcon,
 } from "@/components/StoryIcons";
 import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
 import { audioManager } from "@/lib/audio";
@@ -79,32 +78,26 @@ export default function TvHomePage() {
     enterWorld(profile);
   };
 
-  const enterBuilder = (activeChild = profile) => {
+  const enterGames = (activeChild = profile) => {
     audioManager.setVoiceProfile(activeChild.gender, activeChild.age_years);
     audioManager.playSfx("pop");
-    router.push("/tv/builder");
+    audioManager.speakBilingual(
+      {
+        id: "Yuk pilih game interaktif yang seru!",
+        en: "Let's pick a fun interactive game!",
+      },
+      activeChild.audio_mode,
+      activeChild.ui_locale
+    );
+    router.push("/tv/games");
   };
 
-  const handleOpenBuilder = () => {
+  const handleOpenGames = () => {
     if (!profile.profile_completed) {
-      openProfileModal((saved) => enterBuilder(saved));
+      openProfileModal((saved) => enterGames(saved));
       return;
     }
-    enterBuilder(profile);
-  };
-
-  const enterPuzzle = (activeChild = profile) => {
-    audioManager.setVoiceProfile(activeChild.gender, activeChild.age_years);
-    audioManager.playSfx("pop");
-    router.push("/tv/puzzle");
-  };
-
-  const handleOpenPuzzle = () => {
-    if (!profile.profile_completed) {
-      openProfileModal((saved) => enterPuzzle(saved));
-      return;
-    }
-    enterPuzzle(profile);
+    enterGames(profile);
   };
 
   return (
@@ -137,8 +130,8 @@ export default function TvHomePage() {
           ))}
         </div>
 
-        {/* Giant Primary CTA + Quick Flag Builder & Flag Puzzle CTAs */}
-        <div className="mt-1 flex w-full flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap md:mt-2 md:gap-4">
+        {/* Giant Primary CTA + Interactive Games Hub CTA */}
+        <div className="mt-1 flex w-full flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap md:mt-2 md:gap-5">
           <TvFocusableButton
             defaultFocus
             onClick={handleStart}
@@ -149,19 +142,11 @@ export default function TvHomePage() {
           </TvFocusableButton>
 
           <TvFocusableButton
-            onClick={handleOpenBuilder}
-            className="font-display flex w-full max-w-sm items-center justify-center gap-2.5 rounded-full border-[3px] border-violet-300 bg-violet-600 px-5 py-3.5 text-lg font-bold text-white shadow-lg sm:w-auto sm:max-w-none md:gap-3 md:px-7 md:py-4 md:text-xl lg:px-8 lg:py-5 lg:text-3xl"
+            onClick={handleOpenGames}
+            className="font-display flex w-full max-w-sm items-center justify-center gap-3 rounded-full border-[3px] border-violet-300 bg-violet-600 px-6 py-4 text-xl font-bold text-white shadow-lg sm:w-auto sm:max-w-none md:gap-3.5 md:px-9 md:py-4 md:text-2xl lg:px-11 lg:py-5 lg:text-4xl"
           >
-            <FlagBuilderStoryIcon className="h-8 w-8 md:h-10 md:w-10 lg:h-11 lg:w-11" />
-            <span>{bi(mode, "Susun Bendera", "Flag Builder")}</span>
-          </TvFocusableButton>
-
-          <TvFocusableButton
-            onClick={handleOpenPuzzle}
-            className="font-display flex w-full max-w-sm items-center justify-center gap-2.5 rounded-full border-[3px] border-cyan-300 bg-cyan-600 px-5 py-3.5 text-lg font-bold text-white shadow-lg sm:w-auto sm:max-w-none md:gap-3 md:px-7 md:py-4 md:text-xl lg:px-8 lg:py-5 lg:text-3xl"
-          >
-            <PuzzleStoryIcon className="h-8 w-8 md:h-10 md:w-10 lg:h-11 lg:w-11" />
-            <span>{bi(mode, "Puzzle Bendera", "Flag Puzzle")}</span>
+            <GamepadStoryIcon className="h-9 w-9 md:h-10 md:w-10 lg:h-12 lg:w-12" />
+            <span>{bi(mode, "Game Interaktif", "Interactive Games")}</span>
           </TvFocusableButton>
         </div>
 

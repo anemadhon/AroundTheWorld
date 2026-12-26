@@ -763,6 +763,30 @@ pub async fn start_session(
             );
             (t, state.catalog.flags.clone())
         }
+    } else if payload.scope.scope_type == "world" {
+        let explored_world: Vec<_> = state
+            .catalog
+            .flags
+            .iter()
+            .filter(|f| {
+                progress_map
+                    .get(&f.iso2)
+                    .map(|p| p.mastery_level >= 1)
+                    .unwrap_or(false)
+            })
+            .cloned()
+            .collect();
+
+        // Enforce the same age-based minimum explored flags rule across all continents
+        // (Age 3-4: 2, Age 5: 4, Age 6-7: 6)
+        let min_required = min_explore_for_child(&child);
+        if explored_world.len() < min_required {
+            (Vec::new(), Vec::new())
+        } else {
+            let targets =
+                select_smart_pool_targets(&explored_world, &progress_map, &child.age_group);
+            (targets, explored_world)
+        }
     } else if payload.scope.scope_type == "continent" {
         let Some(ref c_slug) = payload.scope.continent_slug else {
             return (

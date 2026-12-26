@@ -8,8 +8,7 @@ import { bi, primaryLang } from "@/lib/i18n";
 import {
   CloseStoryIcon,
   CompassStoryIcon,
-  MemoryCardsStoryIcon,
-  QuizTargetStoryIcon,
+  GamepadStoryIcon,
   SparkleStoryIcon,
   TrophyStoryIcon,
 } from "@/components/StoryIcons";
@@ -38,11 +37,11 @@ export function ExploreAchievementModal({
     audioManager.playSfx("fanfare");
     const timer = window.setTimeout(() => {
       const praiseId = childName
-        ? `Yeay, hebat ${childName}! Kamu sudah menjelajahi ${result.continent_explored_count} negara di ${continentName.id}. Ayo main Tebak Bendera atau Kartu Memori!`
-        : `Yeay, hebat! Kamu sudah menjelajahi ${result.continent_explored_count} negara di ${continentName.id}. Ayo main Tebak Bendera atau Kartu Memori!`;
+        ? `Yeay, hebat ${childName}! Kamu sudah menjelajahi ${result.continent_explored_count} negara di ${continentName.id}. Ayo main Game Interaktif!`
+        : `Yeay, hebat! Kamu sudah menjelajahi ${result.continent_explored_count} negara di ${continentName.id}. Ayo main Game Interaktif!`;
       const praiseEn = childName
-        ? `Yay, awesome ${childName}! You explored ${result.continent_explored_count} countries in ${continentName.en}. Let's play Guess the Flag or Memory Match!`
-        : `Yay, awesome! You explored ${result.continent_explored_count} countries in ${continentName.en}. Let's play Guess the Flag or Memory Match!`;
+        ? `Yay, awesome ${childName}! You explored ${result.continent_explored_count} countries in ${continentName.en}. Let's play Interactive Games!`
+        : `Yay, awesome! You explored ${result.continent_explored_count} countries in ${continentName.en}. Let's play Interactive Games!`;
       audioManager.speakBilingual(
         { id: praiseId, en: praiseEn },
         profile.audio_mode,
@@ -72,18 +71,17 @@ export function ExploreAchievementModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
-  const goQuiz = () => {
+  const goInteractiveGames = () => {
     audioManager.stopSpeech();
     audioManager.playSfx("pop");
     onClose();
-    router.push(`/tv/quiz/continent/${continentSlug}`);
+    router.push(`/tv/games/continent/${continentSlug}`);
   };
 
-  const goMemory = () => {
+  const handleContinueExplore = () => {
     audioManager.stopSpeech();
-    audioManager.playSfx("pop");
+    audioManager.playSfx("tick");
     onClose();
-    router.push(`/tv/memory/continent/${continentSlug}`);
   };
 
   const titleText = result.is_first_unlock
@@ -106,8 +104,8 @@ export function ExploreAchievementModal({
 
   const subtitleText = primaryLang(
     mode,
-    `Kamu sudah menjelajahi ${result.continent_explored_count} dari ${result.continent_total_flags} negara di ${continentName.id}. Yuk langsung uji hafalanmu di 2 game seru!`,
-    `You have explored ${result.continent_explored_count} of ${result.continent_total_flags} countries in ${continentName.en}. Let's play both fun games with your new flags!`
+    `Kamu sudah menjelajahi ${result.continent_explored_count} dari ${result.continent_total_flags} negara di ${continentName.id}. Yuk langsung main 4 game seru atau lanjut jelajah bendera lainnya!`,
+    `You have explored ${result.continent_explored_count} of ${result.continent_total_flags} countries in ${continentName.en}. Jump into 4 fun games or keep exploring more flags!`
   );
 
   return (
@@ -166,50 +164,45 @@ export function ExploreAchievementModal({
           </span>
         </div>
 
-        {/* 2 Direct Game Action Buttons */}
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        {/* 2 Clean Action Buttons: Lanjut Jelajah & Game Interaktif */}
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           <button
             type="button"
-            autoFocus
-            onClick={goQuiz}
-            className="font-display flex cursor-pointer items-center justify-center gap-3 rounded-3xl bg-orange-500 px-5 py-4 text-lg font-bold text-white shadow-lg transition-transform hover:scale-[1.02] active:scale-95 focus:outline-none focus:ring-4 focus:ring-amber-400 sm:text-xl"
+            onClick={handleContinueExplore}
+            className="font-display flex cursor-pointer items-center justify-center gap-3 rounded-3xl border-[3px] border-blue-200 bg-blue-600 px-5 py-4 text-lg font-bold text-white shadow-lg transition-transform hover:scale-[1.02] active:scale-95 focus:outline-none focus:ring-4 focus:ring-amber-400 sm:text-xl"
           >
-            <QuizTargetStoryIcon className="h-11 w-11 shrink-0" />
+            <CompassStoryIcon className="h-11 w-11 shrink-0" />
             <div className="text-left">
-              <div>{primaryLang(mode, "Tebak Bendera", "Guess the Flag")}</div>
-              <div className="font-sans text-xs font-extrabold text-orange-100">
-                {primaryLang(mode, "Dapat Bintang & Stempel!", "Earn Stars & Stamps!")}
+              <div>{primaryLang(mode, "Lanjut Jelajah", "Keep Exploring")}</div>
+              <div className="font-sans text-xs font-extrabold text-blue-100">
+                {primaryLang(
+                  mode,
+                  `Cari bendera ${continentName.id} lain`,
+                  `Discover more ${continentName.en} flags`
+                )}
               </div>
             </div>
           </button>
 
           <button
             type="button"
-            onClick={goMemory}
-            className="font-display flex cursor-pointer items-center justify-center gap-3 rounded-3xl bg-emerald-500 px-5 py-4 text-lg font-bold text-white shadow-lg transition-transform hover:scale-[1.02] active:scale-95 focus:outline-none focus:ring-4 focus:ring-amber-400 sm:text-xl"
+            autoFocus
+            onClick={goInteractiveGames}
+            className="font-display flex cursor-pointer items-center justify-center gap-3 rounded-3xl border-[3px] border-violet-300 bg-violet-600 px-5 py-4 text-lg font-bold text-white shadow-lg transition-transform hover:scale-[1.02] active:scale-95 focus:outline-none focus:ring-4 focus:ring-amber-400 sm:text-xl"
           >
-            <MemoryCardsStoryIcon className="h-11 w-11 shrink-0" />
+            <GamepadStoryIcon className="h-11 w-11 shrink-0" />
             <div className="text-left">
-              <div>{primaryLang(mode, "Kartu Memori", "Memory Match")}</div>
-              <div className="font-sans text-xs font-extrabold text-emerald-100">
-                {primaryLang(mode, "Bonus +1 Bintang!", "Bonus +1 Star!")}
+              <div>{primaryLang(mode, "Game Interaktif", "Interactive Games")}</div>
+              <div className="font-sans text-xs font-extrabold text-violet-100">
+                {primaryLang(
+                  mode,
+                  `4 game seru khusus ${continentName.id}!`,
+                  `4 fun ${continentName.en} games!`
+                )}
               </div>
             </div>
           </button>
         </div>
-
-        {/* Continue Exploring Button */}
-        <button
-          type="button"
-          onClick={() => {
-            audioManager.playSfx("tick");
-            onClose();
-          }}
-          className="font-display mt-4 inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border-[3px] border-[#DBEAFE] bg-white px-6 py-2.5 text-base font-bold text-slate-700 shadow-sm transition-transform hover:scale-[1.02] active:scale-95 sm:text-lg"
-        >
-          <CompassStoryIcon className="h-6 w-6" />
-          <span>{bi(mode, "Lanjut Jelajah Dulu", "Keep Exploring")}</span>
-        </button>
       </div>
     </div>
   );
