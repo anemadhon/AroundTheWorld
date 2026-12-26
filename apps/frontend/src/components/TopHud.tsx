@@ -124,11 +124,11 @@ export function TopHud({
         )}
 
         {title && (
-          <div className="flex min-w-0 items-center gap-2 md:gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 md:gap-3">
             {titleIcon && (
-              <span className="hidden shrink-0 sm:inline-flex">{titleIcon}</span>
+              <span className="inline-flex shrink-0">{titleIcon}</span>
             )}
-            <h1 className="font-display truncate text-lg font-bold text-slate-800 md:text-2xl lg:text-3xl">
+            <h1 className="font-display truncate text-base font-bold text-slate-800 sm:text-lg md:text-2xl lg:text-3xl">
               {title}
             </h1>
           </div>
@@ -159,9 +159,9 @@ export function TopHud({
         <TvFocusableButton
           onClick={cycleAudioMode}
           aria-label="Switch language"
-          className="flex items-center gap-1.5 rounded-full border-[2.5px] border-blue-600 bg-white py-1 px-2.5 text-xs font-extrabold text-blue-600 shadow-sm md:gap-2 md:border-[3px] md:py-1.5 md:pl-2.5 md:pr-4 md:text-lg lg:text-xl"
+          className="flex items-center gap-1.5 rounded-full border-[2.5px] border-blue-600 bg-white px-2.5 py-1 text-xs font-extrabold text-blue-600 shadow-sm md:gap-2 md:border-[3px] md:py-1.5 md:pl-2.5 md:pr-4 md:text-lg lg:text-xl"
         >
-          <GlobeStoryIcon className="hidden h-8 w-8 md:block" />
+          <GlobeStoryIcon className="h-5 w-5 shrink-0 md:h-8 md:w-8" />
           <span>{langLabel}</span>
         </TvFocusableButton>
 

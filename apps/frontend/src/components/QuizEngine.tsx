@@ -400,8 +400,9 @@ export function QuizEngine({
                 )}
               </div>
             </div>
-            <span className="hidden shrink-0 rounded-full bg-[#EFF7FF] px-4 py-2 text-sm font-extrabold text-blue-600 sm:inline-block lg:text-base">
-              ▲ {bi(langMode, "Ulangi Suara", "Repeat Sound")}
+            <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-[#EFF7FF] px-4 py-2 text-sm font-extrabold text-blue-600 sm:inline-flex lg:text-base">
+              <SoundStoryIcon className="h-5 w-5" />
+              <span>{bi(langMode, "Ulangi Suara", "Repeat Voice")}</span>
             </span>
           </TvFocusableButton>
 
