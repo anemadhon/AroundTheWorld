@@ -649,8 +649,8 @@ export function FlagBuilderEngine({
         audioManager.playSfx("ding");
         api.exploreFlag(currentBlueprint.iso2, profile.id).catch(() => {});
 
-        const praiseId = `Yeay! Hebat! Ini bendera ${currentName.id}!`;
-        const praiseEn = `Yay! Awesome! This is the flag of ${currentName.en}!`;
+        const praiseId = `Hore! Hebat! Ini bendera ${currentName.id}!`;
+        const praiseEn = `Hooray! Awesome! This is the flag of ${currentName.en}!`;
         audioManager.speakBilingual(
           { id: praiseId, en: praiseEn },
           profile.audio_mode,

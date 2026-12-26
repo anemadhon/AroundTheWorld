@@ -412,7 +412,7 @@ export function QuizEngine({
               {celebrationMsg && (
                 <div className="font-display flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-1.5 text-lg font-bold text-white shadow-xl md:gap-2.5 md:px-7 md:py-2 md:text-2xl">
                   <SparkleStoryIcon className="h-6 w-6 md:h-8 md:w-8" />
-                  <span>Yeay! {celebrationMsg}</span>
+                  <span>Hore! {celebrationMsg}</span>
                 </div>
               )}
               {stampBanner && (

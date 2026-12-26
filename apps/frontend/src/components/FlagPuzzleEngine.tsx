@@ -364,8 +364,8 @@ export function FlagPuzzleEngine({
         api.exploreFlag(currentFlag.iso2, profile.id).catch(() => {});
         audioManager.speakBilingual(
           {
-            id: `Yeay! Hebat! Puzzle bendera ${currentFlag.name.id} selesai!`,
-            en: `Yay! Awesome! You solved the ${currentFlag.name.en} flag puzzle!`,
+            id: `Hore! Hebat! Puzzle bendera ${currentFlag.name.id} selesai!`,
+            en: `Hooray! Awesome! You solved the ${currentFlag.name.en} flag puzzle!`,
           },
           profile.audio_mode,
           profile.ui_locale

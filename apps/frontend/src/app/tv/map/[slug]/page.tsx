@@ -94,6 +94,37 @@ export default function Continent3DMapPage() {
       .finally(() => setLoading(false));
   }, [params.slug, profile.id, profileLoading]);
 
+  useEffect(() => {
+    if (profileLoading) return;
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    const cleanName = profile.profile_completed ? profile.nickname?.trim() : "";
+    audioManager.prefetchBilingual(
+      cleanName
+        ? { id: `Hore! Hebat sekali, ${cleanName}!`, en: `Hooray! Awesome job, ${cleanName}!` }
+        : { id: "Hore! Hebat sekali!", en: "Hooray! Awesome job!" },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+    audioManager.prefetchBilingual(
+      {
+        id: `Ayo main Game Interaktif di ${cName.id}!`,
+        en: `Let's play Interactive Games in ${cName.en}!`,
+      },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+  }, [
+    profileLoading,
+    profile.gender,
+    profile.age_years,
+    profile.profile_completed,
+    profile.nickname,
+    profile.audio_mode,
+    profile.ui_locale,
+    cName.id,
+    cName.en,
+  ]);
+
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
     if (selectedSubId) {
@@ -196,7 +227,7 @@ export default function Continent3DMapPage() {
       .exploreFlag(flag.iso2, profile.id)
       .then((res) => {
         if (res.achievement_unlocked) {
-          window.setTimeout(() => setAchievement(res), 650);
+          window.setTimeout(() => setAchievement(res), 950);
         }
       })
       .catch(() => {});

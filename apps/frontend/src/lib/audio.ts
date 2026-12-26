@@ -6,8 +6,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
 const SILENT_WAV_DATA_URI =
   "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 const MIN_VALID_AUDIO_BYTES = 256;
-const FETCH_NETWORK_TIMEOUT_MS = 12_000;
-const INTERACTIVE_WAIT_TIMEOUT_MS = 7_500;
+const FETCH_NETWORK_TIMEOUT_MS = 16_000;
+const INTERACTIVE_WAIT_TIMEOUT_MS = 13_500;
 
 /**
  * Kid-friendly Kindergarten Teacher Neural Audio & Web Audio SFX Manager for Android TV,
@@ -38,6 +38,7 @@ class TvAudioManager {
   private prefetchQueue: Array<{ key: string; text: string; lang: "id-ID" | "en-US" }> = [];
   private queuedKeys = new Set<string>();
   private activePrefetches = 0;
+  private interactiveBusy = false;
   private static readonly MAX_CONCURRENT_PREFETCH = 2;
   private voices: SpeechSynthesisVoice[] = [];
 
@@ -559,6 +560,7 @@ class TvAudioManager {
   }
 
   private pumpPrefetchQueue() {
+    if (this.interactiveBusy) return;
     while (
       this.activePrefetches < TvAudioManager.MAX_CONCURRENT_PREFETCH &&
       this.prefetchQueue.length > 0
@@ -626,14 +628,19 @@ class TvAudioManager {
     if (!clean || this.muted || token !== this.sequenceToken) return;
     if (typeof window === "undefined") return;
 
+    this.interactiveBusy = true;
     try {
       const blobUrl = await this.waitForBlobUrl(clean, lang, token);
       if (!blobUrl || this.muted || token !== this.sequenceToken) return;
       await this.playBlobUrl(blobUrl, token);
-    } catch {
+    } catch (err) {
       if (this.muted || token !== this.sequenceToken) return;
+      console.warn("[AroundTheWorld Audio] Falling back to browser speechSynthesis:", err);
       // Guaranteed fallback to browser speechSynthesis if Neural TTS fails, times out, or is blocked
       await this.speakFallbackBrowser(clean, lang, token);
+    } finally {
+      this.interactiveBusy = false;
+      this.pumpPrefetchQueue();
     }
   }
 
@@ -668,6 +675,50 @@ class TvAudioManager {
         await new Promise((r) => setTimeout(r, 380));
         if (token !== this.sequenceToken) return;
         await this.speakSingle(second[0], second[1], token);
+      }
+    }
+  }
+
+  /**
+   * Speaks multiple short, cache-friendly bilingual phrases seamlessly in sequence
+   * while pre-warming upcoming phrases so Neural TTS never times out on long dynamic strings.
+   */
+  public async speakBilingualSequence(
+    items: BilingualText[],
+    audioMode: AudioMode,
+    uiLocale: Locale
+  ) {
+    const token = this.beginSpeech();
+    if (token === null) return;
+
+    const segments: Array<[string, "id-ID" | "en-US"]> = [];
+    for (const item of items) {
+      if (audioMode === "id") {
+        segments.push([item.id, "id-ID"]);
+      } else if (audioMode === "en") {
+        segments.push([item.en, "en-US"]);
+      } else {
+        const first: [string, "id-ID" | "en-US"] =
+          uiLocale === "id" ? [item.id, "id-ID"] : [item.en, "en-US"];
+        const second: [string, "id-ID" | "en-US"] =
+          uiLocale === "id" ? [item.en, "en-US"] : [item.id, "id-ID"];
+        segments.push(first);
+        if (first[0].trim().toLowerCase() !== second[0].trim().toLowerCase()) {
+          segments.push(second);
+        }
+      }
+    }
+
+    for (let i = 0; i < segments.length; i++) {
+      if (token !== this.sequenceToken || this.muted) return;
+      const next = segments[i + 1];
+      if (next) {
+        this.prefetchText(next[0], next[1]);
+      }
+      await this.speakSingle(segments[i][0], segments[i][1], token);
+      if (token !== this.sequenceToken || this.muted) return;
+      if (next) {
+        await new Promise((r) => setTimeout(r, 260));
       }
     }
   }
@@ -740,13 +791,13 @@ class TvAudioManager {
   }
 
   private static readonly QUIZ_PRAISES: BilingualText[] = [
-    { id: "Yeay, benar! Hebat sekali!", en: "Yay, correct! Awesome job!" },
+    { id: "Hore, benar! Hebat sekali!", en: "Hooray, correct! Awesome job!" },
     { id: "Pintar banget!", en: "You're so smart!" },
     { id: "Hore, betul! Keren!", en: "Hooray! Great job!" },
   ];
 
   private static readonly MATCH_PRAISES: BilingualText[] = [
-    { id: "Yeay, cocok!", en: "Yay, it's a match!" },
+    { id: "Hore, cocok!", en: "Hooray, it's a match!" },
     { id: "Hebat, pasangannya sama!", en: "Awesome match!" },
     { id: "Pintar, cocok sekali!", en: "Great job, they match!" },
   ];

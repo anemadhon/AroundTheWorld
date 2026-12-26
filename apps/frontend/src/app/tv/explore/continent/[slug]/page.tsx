@@ -195,6 +195,37 @@ export default function ExploreContinentBySubregionPage() {
     setIndex(0);
   };
 
+  useEffect(() => {
+    if (profileLoading) return;
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    const cleanName = profile.profile_completed ? profile.nickname?.trim() : "";
+    audioManager.prefetchBilingual(
+      cleanName
+        ? { id: `Hore! Hebat sekali, ${cleanName}!`, en: `Hooray! Awesome job, ${cleanName}!` }
+        : { id: "Hore! Hebat sekali!", en: "Hooray! Awesome job!" },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+    audioManager.prefetchBilingual(
+      {
+        id: `Ayo main Game Interaktif di ${continentName.id}!`,
+        en: `Let's play Interactive Games in ${continentName.en}!`,
+      },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+  }, [
+    profileLoading,
+    profile.gender,
+    profile.age_years,
+    profile.profile_completed,
+    profile.nickname,
+    profile.audio_mode,
+    profile.ui_locale,
+    continentName.id,
+    continentName.en,
+  ]);
+
   const goPrev = () => {
     if (activeFlags.length === 0) return;
     setIndex((i) => (i - 1 + activeFlags.length) % activeFlags.length);

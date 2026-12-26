@@ -32,28 +32,37 @@ export function ExploreAchievementModal({
   const mode = profile.audio_mode;
   const childName = profile.profile_completed ? profile.nickname?.trim() : "";
 
-  // Celebrate with joyful fanfare + child-friendly teacher voice on open
+  // Celebrate with joyful fanfare + consistent short cache-friendly Neural TTS phrases
   useEffect(() => {
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
     audioManager.playSfx("fanfare");
+    const cheerPhrase: BilingualText = childName
+      ? {
+          id: `Hore! Hebat sekali, ${childName}!`,
+          en: `Hooray! Awesome job, ${childName}!`,
+        }
+      : {
+          id: "Hore! Hebat sekali!",
+          en: "Hooray! Awesome job!",
+        };
+    const invitePhrase: BilingualText = {
+      id: `Ayo main Game Interaktif di ${continentName.id}!`,
+      en: `Let's play Interactive Games in ${continentName.en}!`,
+    };
     const timer = window.setTimeout(() => {
-      const praiseId = childName
-        ? `Yeay, hebat ${childName}! Kamu sudah menjelajahi ${result.continent_explored_count} negara di ${continentName.id}. Ayo main Game Interaktif!`
-        : `Yeay, hebat! Kamu sudah menjelajahi ${result.continent_explored_count} negara di ${continentName.id}. Ayo main Game Interaktif!`;
-      const praiseEn = childName
-        ? `Yay, awesome ${childName}! You explored ${result.continent_explored_count} countries in ${continentName.en}. Let's play Interactive Games!`
-        : `Yay, awesome! You explored ${result.continent_explored_count} countries in ${continentName.en}. Let's play Interactive Games!`;
-      audioManager.speakBilingual(
-        { id: praiseId, en: praiseEn },
+      audioManager.speakBilingualSequence(
+        [cheerPhrase, invitePhrase],
         profile.audio_mode,
         profile.ui_locale
       );
-    }, 350);
+    }, 450);
     return () => window.clearTimeout(timer);
   }, [
     childName,
     continentName.id,
     continentName.en,
-    result.continent_explored_count,
+    profile.gender,
+    profile.age_years,
     profile.audio_mode,
     profile.ui_locale,
   ]);
@@ -88,9 +97,11 @@ export function ExploreAchievementModal({
     ? primaryLang(
         mode,
         childName
-          ? `Yeay ${childName}, Game Terbuka!`
-          : "Yeay, Game Sudah Terbuka!",
-        childName ? `Yay ${childName}, Games Unlocked!` : "Yay, Games Unlocked!"
+          ? `Hore ${childName}, Game Terbuka!`
+          : "Hore, Game Sudah Terbuka!",
+        childName
+          ? `Hooray ${childName}, Games Unlocked!`
+          : "Hooray, Games Unlocked!"
       )
     : primaryLang(
         mode,
