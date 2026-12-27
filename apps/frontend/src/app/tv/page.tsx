@@ -32,15 +32,22 @@ export default function TvHomePage() {
     enabled: !profileModalOpen && !starsModalOpen,
   });
 
-  // Pre-warm the personalized "Ayo keliling dunia, [Nama]!" greeting so clicking Play is 0ms instant
+  // Pre-warm destination greeting voices so they play 0ms instant right after navigating
   React.useEffect(() => {
-    if (!profile.profile_completed || !profile.nickname?.trim()) return;
     audioManager.setVoiceProfile(profile.gender, profile.age_years);
-    const name = profile.nickname.trim();
+    const name = profile.profile_completed ? profile.nickname?.trim() : "";
     audioManager.prefetchBilingual(
       {
-        id: `Ayo keliling dunia, ${name}!`,
-        en: `Let's explore the world, ${name}!`,
+        id: name ? `Ayo keliling dunia, ${name}!` : "Ayo keliling dunia!",
+        en: name ? `Let's explore the world, ${name}!` : "Let's explore the world!",
+      },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+    audioManager.prefetchBilingual(
+      {
+        id: "Yuk pilih game interaktif yang seru!",
+        en: "Let's pick a fun interactive game!",
       },
       profile.audio_mode,
       profile.ui_locale
@@ -57,17 +64,7 @@ export default function TvHomePage() {
   const enterWorld = (activeChild = profile) => {
     audioManager.setVoiceProfile(activeChild.gender, activeChild.age_years);
     audioManager.playSfx("fanfare");
-    const name = activeChild.nickname?.trim();
-    const greetId = name ? `Ayo keliling dunia, ${name}!` : "Ayo keliling dunia!";
-    const greetEn = name
-      ? `Let's explore the world, ${name}!`
-      : "Let's explore the world!";
-    audioManager.speakBilingual(
-      { id: greetId, en: greetEn },
-      activeChild.audio_mode,
-      activeChild.ui_locale
-    );
-    router.push("/tv/world");
+    router.push("/tv/world?greet=1");
   };
 
   const handleStart = () => {
@@ -81,15 +78,7 @@ export default function TvHomePage() {
   const enterGames = (activeChild = profile) => {
     audioManager.setVoiceProfile(activeChild.gender, activeChild.age_years);
     audioManager.playSfx("pop");
-    audioManager.speakBilingual(
-      {
-        id: "Yuk pilih game interaktif yang seru!",
-        en: "Let's pick a fun interactive game!",
-      },
-      activeChild.audio_mode,
-      activeChild.ui_locale
-    );
-    router.push("/tv/games");
+    router.push("/tv/games?greet=1");
   };
 
   const handleOpenGames = () => {

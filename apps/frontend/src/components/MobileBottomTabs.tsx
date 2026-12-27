@@ -27,18 +27,7 @@ export function MobileBottomTabs() {
   const enterWorld = (activeChild = profile) => {
     audioManager.setVoiceProfile(activeChild.gender, activeChild.age_years);
     audioManager.playSfx("tick");
-    const name = activeChild.nickname?.trim();
-    if (name && pathname === "/tv") {
-      audioManager.speakBilingual(
-        {
-          id: `Ayo keliling dunia, ${name}!`,
-          en: `Let's explore the world, ${name}!`,
-        },
-        activeChild.audio_mode,
-        activeChild.ui_locale
-      );
-    }
-    router.push("/tv/world");
+    router.push(pathname === "/tv" ? "/tv/world?greet=1" : "/tv/world");
   };
 
   const isHome = pathname === "/tv" && !starsModalOpen;
