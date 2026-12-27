@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
@@ -8,30 +8,78 @@ import { FlagDisplay } from "@/components/FlagDisplay";
 import { ContinentStoryIcon } from "@/components/StoryIcons";
 import { TvFocusableButton, useTvSpatialNavigation } from "@/lib/tvNav";
 import { api } from "@/lib/api";
+import { audioManager } from "@/lib/audio";
 import { useProfile } from "@/context/ProfileContext";
 import { bi, primaryLang, secondaryLang } from "@/lib/i18n";
 import type { ContinentSummary } from "@/types/api";
 
 export default function TvWorldMapPage() {
   const router = useRouter();
-  const { profile, profileModalOpen, starsModalOpen } = useProfile();
+  const { profile, loading: profileLoading, profileModalOpen, starsModalOpen } = useProfile();
   const mode = profile.audio_mode;
 
   const [continents, setContinents] = useState<ContinentSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const greetedRef = useRef(false);
 
   useTvSpatialNavigation({
     enabled: !profileModalOpen && !starsModalOpen,
-    onBack: () => router.push("/tv"),
+    onBack: () => {
+      audioManager.stopSpeech();
+      router.push("/tv");
+    },
   });
+
+  // Speak welcome greeting right after arriving from Home (?greet=1)
+  useEffect(() => {
+    if (profileLoading || greetedRef.current) return;
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("greet") !== "1") return;
+
+    greetedRef.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    const name = profile.profile_completed ? profile.nickname?.trim() : "";
+    audioManager.speakBilingual(
+      {
+        id: name ? `Ayo keliling dunia, ${name}!` : "Ayo keliling dunia!",
+        en: name ? `Let's explore the world, ${name}!` : "Let's explore the world!",
+      },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+  }, [
+    profileLoading,
+    profile.gender,
+    profile.age_years,
+    profile.profile_completed,
+    profile.nickname,
+    profile.audio_mode,
+    profile.ui_locale,
+  ]);
 
   useEffect(() => {
     api
       .getContinents(profile.id)
-      .then(setContinents)
+      .then((list) => {
+        setContinents(list);
+        audioManager.setVoiceProfile(profile.gender, profile.age_years);
+        for (const c of list) {
+          audioManager.prefetchBilingual(c.name, profile.audio_mode, profile.ui_locale);
+        }
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [profile.id]);
+  }, [profile.id, profile.gender, profile.age_years, profile.audio_mode, profile.ui_locale]);
+
+  const handleSelectContinent = (c: ContinentSummary) => {
+    audioManager.stopSpeech();
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    audioManager.playSfx("pop");
+    router.push(`/tv/continent/${c.slug}?greet=1`);
+  };
 
   return (
     <TvSafeFrame showMobileTabs>
@@ -59,7 +107,7 @@ export default function TvWorldMapPage() {
               <TvFocusableButton
                 key={c.slug}
                 defaultFocus={idx === 0}
-                onClick={() => router.push(`/tv/continent/${c.slug}`)}
+                onClick={() => handleSelectContinent(c)}
                 className="flex flex-col justify-between gap-2.5 rounded-2xl border-[3px] border-[#DBEAFE] bg-white p-4 text-left shadow-sm md:gap-0 md:rounded-[32px] md:p-7"
               >
                 <div className="flex items-start justify-between gap-1.5 md:gap-2">

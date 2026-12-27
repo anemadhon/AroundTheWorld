@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
@@ -66,6 +66,32 @@ export default function ContinentModeHubPage() {
     id: params.slug,
     en: params.slug,
   };
+
+  // Speak the selected continent name right after arriving from /tv/world (?greet=1)
+  useEffect(() => {
+    if (profileLoading || greetedRef.current) return;
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("greet") !== "1") return;
+
+    greetedRef.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    audioManager.speakBilingual(
+      cName,
+      profile.audio_mode,
+      profile.ui_locale
+    );
+  }, [
+    profileLoading,
+    cName.id,
+    cName.en,
+    profile.gender,
+    profile.age_years,
+    profile.audio_mode,
+    profile.ui_locale,
+  ]);
   const pageTitle = bi(mode, cName.id, cName.en);
   const previewFlags = continent?.preview_iso2 ?? [];
   const totalFlags = continent?.total_flags ?? 0;
