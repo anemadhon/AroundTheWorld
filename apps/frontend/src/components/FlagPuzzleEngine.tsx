@@ -532,7 +532,7 @@ export function FlagPuzzleEngine({
                 className="ml-1 flex items-center gap-1.5 rounded-full border-2 border-violet-200 bg-violet-50 px-3 py-1 text-xs font-extrabold text-violet-700 md:text-sm"
               >
                 <FlagBuilderStoryIcon className="h-5 w-5" />
-                <span>{primaryLang(mode, "Mode Rakit Warna", "Color Builder")}</span>
+                <span>{primaryLang(mode, "Mode Susun Bendera", "Builder Mode")}</span>
               </TvFocusableButton>
             </div>
 
@@ -576,7 +576,7 @@ export function FlagPuzzleEngine({
               <div className="flex w-full items-center justify-between gap-3">
                 <div className="min-w-0 text-left">
                   <div className="text-xs font-extrabold uppercase tracking-wide text-cyan-700 md:text-sm">
-                    {primaryLang(mode, "Susun Puzzle Bendera", "Solve the Flag Puzzle")}
+                    {primaryLang(mode, "Puzzle Bendera", "Flag Puzzle")}
                   </div>
                   <h2 className="font-display truncate text-2xl font-bold text-slate-800 md:text-4xl">
                     {primaryLang(mode, currentFlag.name.id, currentFlag.name.en)}

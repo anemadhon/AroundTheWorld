@@ -818,13 +818,6 @@ export function FlagBuilderEngine({
                   </div>
                 );
               })}
-              <span className="ml-1 text-xs font-extrabold text-slate-600 md:text-base">
-                {primaryLang(
-                  mode,
-                  `Bendera ${roundIdx + 1} dari ${sessionFlags.length}`,
-                  `Flag ${roundIdx + 1} of ${sessionFlags.length}`
-                )}
-              </span>
 
               <TvFocusableButton
                 onClick={() => {
@@ -839,7 +832,7 @@ export function FlagBuilderEngine({
                 className="ml-1 flex items-center gap-1.5 rounded-full border-2 border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-extrabold text-cyan-800 md:text-sm"
               >
                 <PuzzleStoryIcon className="h-5 w-5" />
-                <span>{primaryLang(mode, "Mode Puzzle Gambar", "Puzzle Mode")}</span>
+                <span>{primaryLang(mode, "Mode Puzzle", "Puzzle Mode")}</span>
               </TvFocusableButton>
             </div>
 
@@ -880,7 +873,7 @@ export function FlagBuilderEngine({
               <div className="flex w-full items-center justify-between gap-3">
                 <div className="min-w-0 text-left">
                   <div className="text-xs font-extrabold uppercase tracking-wide text-violet-600 md:text-sm">
-                    {primaryLang(mode, "Ayo Susun Bendera", "Let's Build the Flag")}
+                    {primaryLang(mode, "Susun Bendera", "Flag Builder")}
                   </div>
                   <h2 className="font-display truncate text-2xl font-bold text-slate-800 md:text-4xl">
                     {primaryLang(mode, currentName.id, currentName.en)}
