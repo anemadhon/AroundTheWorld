@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
@@ -31,19 +31,16 @@ const CONTINENT_NAMES: Record<string, { id: string; en: string }> = {
 export default function ContinentModeHubPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
-  const { profile, profileModalOpen, starsModalOpen, openProfileModal } =
+  const { profile, loading: profileLoading, profileModalOpen, starsModalOpen, openProfileModal } =
     useProfile();
   const mode = profile.audio_mode;
 
   const [continent, setContinent] = useState<ContinentSummary | null>(null);
+  const greetedRef = useRef(false);
 
   const handleBack = () => {
     audioManager.stopSpeech();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/tv/world");
-    }
+    router.push("/tv/world");
   };
 
   useTvSpatialNavigation({
@@ -66,6 +63,32 @@ export default function ContinentModeHubPage() {
     id: params.slug,
     en: params.slug,
   };
+
+  // Speak the selected continent name right after arriving from /tv/world (?greet=1)
+  useEffect(() => {
+    if (profileLoading || greetedRef.current) return;
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("greet") !== "1") return;
+
+    greetedRef.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    audioManager.speakBilingual(
+      cName,
+      profile.audio_mode,
+      profile.ui_locale
+    );
+  }, [
+    profileLoading,
+    cName.id,
+    cName.en,
+    profile.gender,
+    profile.age_years,
+    profile.audio_mode,
+    profile.ui_locale,
+  ]);
   const pageTitle = bi(mode, cName.id, cName.en);
   const previewFlags = continent?.preview_iso2 ?? [];
   const totalFlags = continent?.total_flags ?? 0;

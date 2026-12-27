@@ -39,7 +39,11 @@ export default function PassportPage() {
 
   const handleBack = () => {
     audioManager.stopSpeech();
-    router.push("/tv/world");
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/tv");
+    }
   };
 
   useTvSpatialNavigation({

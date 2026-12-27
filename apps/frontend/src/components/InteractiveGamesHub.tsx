@@ -158,17 +158,14 @@ export function InteractiveGamesHub({
   const [exploredCount, setExploredCount] = useState<number>(0);
   const [countsLoaded, setCountsLoaded] = useState(false);
   const [lockedGame, setLockedGame] = useState<GameCardItem | null>(null);
+  const greetedRef = React.useRef(false);
 
   const exploreHref = continentSlug ? `/tv/map/${continentSlug}` : "/tv/world";
   const fallbackBack = continentSlug ? `/tv/continent/${continentSlug}` : "/tv";
 
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(fallbackBack);
-    }
+    router.push(fallbackBack);
   }, [router, fallbackBack]);
 
   useTvSpatialNavigation({
@@ -197,6 +194,53 @@ export function InteractiveGamesHub({
     });
   }, [profile.id, profileLoading, fetchExploredCount]);
 
+  // Speak hub greeting right after arriving from Home (?greet=1)
+  useEffect(() => {
+    if (profileLoading || greetedRef.current) return;
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("greet") !== "1") return;
+
+    greetedRef.current = true;
+    window.history.replaceState(null, "", window.location.pathname);
+
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    audioManager.speakBilingual(
+      {
+        id: "Yuk pilih game interaktif yang seru!",
+        en: "Let's pick a fun interactive game!",
+      },
+      profile.audio_mode,
+      profile.ui_locale
+    );
+  }, [
+    profileLoading,
+    profile.gender,
+    profile.age_years,
+    profile.audio_mode,
+    profile.ui_locale,
+  ]);
+
+  // Pre-warm short intro voices for all 4 interactive games so they play 0ms on entry
+  useEffect(() => {
+    if (profileLoading) return;
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+    for (const g of gameCards) {
+      audioManager.prefetchBilingual(
+        { id: `Yuk main game ${g.titleId}!`, en: `Let's play ${g.titleEn}!` },
+        profile.audio_mode,
+        profile.ui_locale
+      );
+    }
+  }, [
+    profileLoading,
+    profile.gender,
+    profile.age_years,
+    profile.audio_mode,
+    profile.ui_locale,
+    gameCards,
+  ]);
+
   const launchOrGateGame = useCallback(
     async (game: GameCardItem, activeChild: ChildProfile) => {
       audioManager.setVoiceProfile(activeChild.gender, activeChild.age_years);
@@ -215,12 +259,9 @@ export function InteractiveGamesHub({
         return;
       }
 
+      audioManager.stopSpeech();
       audioManager.playSfx("pop");
-      audioManager.speakBilingual(
-        { id: `Ayo main ${game.titleId}!`, en: `Let's play ${game.titleEn}!` },
-        activeChild.audio_mode,
-        activeChild.ui_locale
-      );
+      // Navigate immediately (0ms), then each game engine plays its intro voice smoothly
       router.push(game.href);
     },
     [countsLoaded, exploredCount, fetchExploredCount, profile.id, router]

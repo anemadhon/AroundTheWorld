@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TvSafeFrame } from "@/components/TvSafeFrame";
 import { TopHud } from "@/components/TopHud";
@@ -72,6 +72,8 @@ export function MemoryMatchEngine({ scope, backHref }: MemoryMatchEngineProps) {
   const [shuffleKey, setShuffleKey] = useState(0);
   const [won, setWon] = useState(false);
   const [earnedStar, setEarnedStar] = useState(0);
+  const activeLoadIdRef = useRef(0);
+  const isReplayRef = useRef(false);
 
   const continentSlug =
     scope.type === "continent"
@@ -93,11 +95,7 @@ export function MemoryMatchEngine({ scope, backHref }: MemoryMatchEngineProps) {
 
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(backHref);
-    }
+    router.push(backHref);
   }, [router, backHref]);
 
   useTvSpatialNavigation({
@@ -112,8 +110,10 @@ export function MemoryMatchEngine({ scope, backHref }: MemoryMatchEngineProps) {
         : `level:${scope.levelId}`;
 
   const setupBoard = useCallback(
-    async (silent = false) => {
+    async (silent = false, isReplay = false) => {
       if (profileLoading) return;
+      const loadId = ++activeLoadIdRef.current;
+      isReplayRef.current = isReplay;
       if (!silent) setLoading(true);
       try {
         let explored: FlagDetail[] = [];
@@ -129,6 +129,8 @@ export function MemoryMatchEngine({ scope, backHref }: MemoryMatchEngineProps) {
           explored = list.filter((f) => f.mastery_level >= 1);
           required = Math.min(minRequired, Math.max(2, list.length));
         }
+
+        if (loadId !== activeLoadIdRef.current) return;
 
         setExploredCount(explored.length);
         setEffectiveMin(required);
@@ -159,8 +161,17 @@ export function MemoryMatchEngine({ scope, backHref }: MemoryMatchEngineProps) {
         setBusy(false);
         setWon(false);
         setEarnedStar(0);
+
+        if (!silent && !isReplay) {
+          audioManager.setVoiceProfile(profile.gender, profile.age_years);
+          audioManager.speakBilingual(
+            { id: "Yuk main game Kartu Memori!", en: "Let's play Memory Match!" },
+            profile.audio_mode,
+            profile.ui_locale
+          );
+        }
       } finally {
-        if (!silent) setLoading(false);
+        if (!silent && loadId === activeLoadIdRef.current) setLoading(false);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -180,7 +191,7 @@ export function MemoryMatchEngine({ scope, backHref }: MemoryMatchEngineProps) {
     );
 
     window.setTimeout(() => {
-      setupBoard(true).catch(() => {});
+      setupBoard(true, true).catch(() => {});
     }, 220);
 
     window.setTimeout(() => {
@@ -191,8 +202,11 @@ export function MemoryMatchEngine({ scope, backHref }: MemoryMatchEngineProps) {
 
   useEffect(() => {
     if (profileLoading) return;
-    setupBoard().catch(() => {});
-    return () => audioManager.stopSpeech();
+    setupBoard(false, false).catch(() => {});
+    return () => {
+      activeLoadIdRef.current++;
+      audioManager.stopSpeech();
+    };
   }, [setupBoard, profileLoading]);
 
   useEffect(() => {
@@ -339,7 +353,7 @@ export function MemoryMatchEngine({ scope, backHref }: MemoryMatchEngineProps) {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <TvFocusableButton
               defaultFocus
-              onClick={() => setupBoard()}
+              onClick={() => setupBoard(false, true)}
               className="font-display flex items-center gap-3 rounded-full bg-orange-500 px-8 py-3.5 text-xl font-bold text-white shadow-lg md:px-10 md:py-4 md:text-2xl"
             >
               <ReplayStoryIcon className="h-8 w-8 md:h-9 md:w-9" />

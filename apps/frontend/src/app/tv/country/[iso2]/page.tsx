@@ -99,10 +99,12 @@ export default function Country3DMapPage() {
 
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else if (flag) {
-      router.push(`/tv/explore/continent/${flag.continent_slug}`);
+    if (flag) {
+      router.push(
+        `/tv/explore/continent/${flag.continent_slug}?sub=${encodeURIComponent(
+          flag.level_id
+        )}&flag=${encodeURIComponent(flag.iso2)}`
+      );
     } else {
       router.push("/tv/world");
     }

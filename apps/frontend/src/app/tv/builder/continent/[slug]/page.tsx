@@ -20,11 +20,7 @@ export default function ContinentFlagBuilderPage() {
   const cName = CONTINENT_NAMES[slug] ?? { id: slug, en: slug };
 
   const handleBack = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(`/tv/continent/${slug}`);
-    }
+    router.push(`/tv/games/continent/${slug}`);
   };
 
   return (
