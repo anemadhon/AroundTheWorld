@@ -95,11 +95,7 @@ export function MemoryMatchEngine({ scope, backHref }: MemoryMatchEngineProps) {
 
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(backHref);
-    }
+    router.push(backHref);
   }, [router, backHref]);
 
   useTvSpatialNavigation({

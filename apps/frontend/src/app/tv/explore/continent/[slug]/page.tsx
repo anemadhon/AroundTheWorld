@@ -49,11 +49,15 @@ export default function ExploreContinentBySubregionPage() {
 
   const handleBack = () => {
     audioManager.stopSpeech();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(`/tv/continent/${params.slug}`);
-    }
+    const activeList = activeSubId
+      ? allFlags.filter((f) => f.level_id === activeSubId)
+      : allFlags;
+    const currentFlag = activeList[index];
+    const query = new URLSearchParams();
+    if (activeSubId) query.set("sub", activeSubId);
+    if (currentFlag?.iso2) query.set("flag", currentFlag.iso2);
+    const qs = query.toString();
+    router.push(`/tv/map/${params.slug}${qs ? `?${qs}` : ""}`);
   };
 
   useTvSpatialNavigation({

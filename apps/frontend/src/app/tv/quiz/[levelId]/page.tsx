@@ -11,7 +11,7 @@ export default function LevelQuizPage() {
     <QuizEngine
       mode="listen_pick"
       levelId={params.levelId}
-      backHref={continentSlug ? `/tv/continent/${continentSlug}` : "/tv/world"}
+      backHref={continentSlug ? `/tv/games/continent/${continentSlug}` : "/tv/games"}
     />
   );
 }

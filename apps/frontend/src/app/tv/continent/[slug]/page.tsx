@@ -31,19 +31,16 @@ const CONTINENT_NAMES: Record<string, { id: string; en: string }> = {
 export default function ContinentModeHubPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
-  const { profile, profileModalOpen, starsModalOpen, openProfileModal } =
+  const { profile, loading: profileLoading, profileModalOpen, starsModalOpen, openProfileModal } =
     useProfile();
   const mode = profile.audio_mode;
 
   const [continent, setContinent] = useState<ContinentSummary | null>(null);
+  const greetedRef = useRef(false);
 
   const handleBack = () => {
     audioManager.stopSpeech();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/tv/world");
-    }
+    router.push("/tv/world");
   };
 
   useTvSpatialNavigation({

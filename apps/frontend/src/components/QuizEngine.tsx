@@ -66,15 +66,13 @@ export function QuizEngine({
       router.push("/tv/world");
       return;
     }
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(backHref);
-    }
+    router.push(backHref);
   }, [router, backHref, mode]);
 
-  const loadSession = useCallback(async () => {
+  const loadSession = useCallback(async (isReplay = false) => {
     if (profileLoading) return;
+    const loadId = ++activeLoadIdRef.current;
+    isReplayRef.current = isReplay;
     setLoadError(false);
     setFinished(false);
     setQIndex(0);

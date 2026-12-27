@@ -158,17 +158,14 @@ export function InteractiveGamesHub({
   const [exploredCount, setExploredCount] = useState<number>(0);
   const [countsLoaded, setCountsLoaded] = useState(false);
   const [lockedGame, setLockedGame] = useState<GameCardItem | null>(null);
+  const greetedRef = React.useRef(false);
 
   const exploreHref = continentSlug ? `/tv/map/${continentSlug}` : "/tv/world";
   const fallbackBack = continentSlug ? `/tv/continent/${continentSlug}` : "/tv";
 
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(fallbackBack);
-    }
+    router.push(fallbackBack);
   }, [router, fallbackBack]);
 
   useTvSpatialNavigation({

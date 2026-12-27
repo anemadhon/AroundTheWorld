@@ -132,11 +132,7 @@ export default function Continent3DMapPage() {
       setActiveFlag(null);
       return;
     }
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(`/tv/continent/${params.slug}`);
-    }
+    router.push(`/tv/continent/${params.slug}`);
   }, [selectedSubId, router, params.slug]);
 
   useTvSpatialNavigation({

@@ -10,7 +10,7 @@ export default function ContinentQuizPage() {
     <QuizEngine
       mode="listen_pick"
       continentSlug={params.slug}
-      backHref={`/tv/continent/${params.slug}`}
+      backHref={`/tv/games/continent/${params.slug}`}
     />
   );
 }

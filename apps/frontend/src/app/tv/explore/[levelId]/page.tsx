@@ -34,10 +34,12 @@ export default function ExploreLevelPage() {
 
   const handleBack = () => {
     audioManager.stopSpeech();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else if (current) {
-      router.push(`/tv/continent/${current.continent_slug}`);
+    if (current) {
+      router.push(
+        `/tv/map/${current.continent_slug}?sub=${encodeURIComponent(
+          params.levelId
+        )}&flag=${encodeURIComponent(current.iso2)}`
+      );
     } else {
       router.push("/tv/world");
     }

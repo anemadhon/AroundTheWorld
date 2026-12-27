@@ -8,11 +8,7 @@ export default function WorldFlagBuilderPage() {
   const router = useRouter();
 
   const handleBack = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/tv");
-    }
+    router.push("/tv/games");
   };
 
   return (
