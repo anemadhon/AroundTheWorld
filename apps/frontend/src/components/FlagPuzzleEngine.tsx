@@ -210,6 +210,8 @@ export function FlagPuzzleEngine({
   const [feedbackText, setFeedbackText] = useState<string | null>(null);
 
   const rewardSentRef = useRef(false);
+  const activeLoadIdRef = useRef(0);
+  const isReplayRef = useRef(false);
 
   const cols = gridSize === "3x2" ? 3 : 2;
   const rows = 2;
@@ -242,8 +244,10 @@ export function FlagPuzzleEngine({
   );
 
   const startNewSession = useCallback(
-    async () => {
+    async (isReplay = false) => {
       if (profileLoading) return;
+      const loadId = ++activeLoadIdRef.current;
+      isReplayRef.current = isReplay;
       const pieceCount = profile.age_years < 5 ? 4 : 6;
       setLoading(true);
       rewardSentRef.current = false;
@@ -252,11 +256,13 @@ export function FlagPuzzleEngine({
         let chosen: FlagDetail[] = [];
         if (continentSlug) {
           const list = await api.getFlagsByContinent(continentSlug, profile.id);
+          if (loadId !== activeLoadIdRef.current) return;
           const explored = shuffle(list.filter((f) => f.mastery_level >= 1));
           const unexplored = shuffle(list.filter((f) => f.mastery_level < 1));
           chosen = [...explored, ...unexplored].slice(0, 3);
         } else {
           const passport = await api.getPassport(profile.id).catch(() => null);
+          if (loadId !== activeLoadIdRef.current) return;
           const exploredIsos = shuffle(
             (passport?.stamps ?? [])
               .filter((s) => s.mastery_level >= 1)
@@ -271,6 +277,7 @@ export function FlagPuzzleEngine({
           const loaded = await Promise.all(
             uniqueIsos.map((iso) => api.getFlag(iso, profile.id).catch(() => null))
           );
+          if (loadId !== activeLoadIdRef.current) return;
           chosen = loaded.filter((f): f is FlagDetail => f !== null);
         }
 
@@ -280,7 +287,7 @@ export function FlagPuzzleEngine({
         setEarnedStars(0);
         resetRoundState(pieceCount, profile.age_years < 5);
       } finally {
-        setLoading(false);
+        if (loadId === activeLoadIdRef.current) setLoading(false);
       }
     },
     [continentSlug, profile.age_years, profile.id, profileLoading, resetRoundState]
@@ -288,7 +295,11 @@ export function FlagPuzzleEngine({
 
   useEffect(() => {
     if (profileLoading) return;
-    startNewSession().catch(() => {});
+    startNewSession(false).catch(() => {});
+    return () => {
+      activeLoadIdRef.current++;
+      audioManager.stopSpeech();
+    };
   }, [startNewSession, profileLoading]);
 
   useEffect(() => {
@@ -334,8 +345,23 @@ export function FlagPuzzleEngine({
   useEffect(() => {
     if (loading || sessionWon || !currentFlag) return;
     const timer = window.setTimeout(() => {
-      speakCurrentPrompt();
-    }, 260);
+      audioManager.setVoiceProfile(profile.gender, profile.age_years);
+      if (roundIdx === 0 && !isReplayRef.current) {
+        audioManager.speakBilingualSequence(
+          [
+            { id: "Yuk main game Puzzle Bendera!", en: "Let's play Flag Puzzle!" },
+            {
+              id: `Ayo susun puzzle bendera ${currentFlag.name.id}!`,
+              en: `Let's solve the flag puzzle of ${currentFlag.name.en}!`,
+            },
+          ],
+          profile.audio_mode,
+          profile.ui_locale
+        );
+      } else {
+        speakCurrentPrompt();
+      }
+    }, 180);
     return () => window.clearTimeout(timer);
   }, [loading, sessionWon, roundIdx, currentFlag?.iso2]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -483,7 +509,7 @@ export function FlagPuzzleEngine({
           <div className="flex flex-wrap items-center justify-center gap-4">
             <TvFocusableButton
               defaultFocus
-              onClick={() => startNewSession()}
+              onClick={() => startNewSession(true)}
               className="font-display flex items-center gap-3 rounded-full bg-orange-500 px-8 py-3.5 text-xl font-bold text-white shadow-lg md:px-10 md:py-4 md:text-2xl"
             >
               <ReplayStoryIcon className="h-8 w-8 md:h-9 md:w-9" />

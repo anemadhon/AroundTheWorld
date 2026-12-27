@@ -55,6 +55,8 @@ export function QuizEngine({
   const [finished, setFinished] = useState(false);
   const [earnedStars, setEarnedStars] = useState(0);
   const questionStartRef = useRef<number>(Date.now());
+  const isReplayRef = useRef(false);
+  const activeLoadIdRef = useRef(0);
 
   const currentQuestion = session?.questions[qIndex];
 
@@ -93,16 +95,21 @@ export function QuizEngine({
 
     try {
       const sess = await api.startSession(mode, scope, profile.id);
+      if (loadId !== activeLoadIdRef.current) return;
       setSession(sess);
     } catch {
+      if (loadId !== activeLoadIdRef.current) return;
       setLoadError(true);
     }
   }, [mode, levelId, continentSlug, worldScope, profile.id, profile.age_years, profile.age_group, profileLoading]);
 
   useEffect(() => {
     if (profileLoading) return;
-    loadSession().catch(() => {});
-    return () => audioManager.stopSpeech();
+    loadSession(false).catch(() => {});
+    return () => {
+      activeLoadIdRef.current++;
+      audioManager.stopSpeech();
+    };
   }, [loadSession, profileLoading]);
 
   // Defer praise pre-warming slightly so Question #1's TTS always gets instant top priority
@@ -124,13 +131,32 @@ export function QuizEngine({
   ]);
 
   useEffect(() => {
-    if (!currentQuestion || finished) return;
+    if (!session || !currentQuestion || finished) return;
     questionStartRef.current = Date.now();
-    audioManager.speakQuizPrompt(
-      currentQuestion.target_name,
-      profile.audio_mode,
-      profile.ui_locale
-    );
+    audioManager.setVoiceProfile(profile.gender, profile.age_years);
+
+    const shouldSpeakIntro =
+      mode === "listen_pick" && qIndex === 0 && !isReplayRef.current;
+
+    if (shouldSpeakIntro) {
+      audioManager.speakBilingualSequence(
+        [
+          { id: "Yuk main game Tebak Bendera!", en: "Let's play Guess the Flag!" },
+          {
+            id: `Yang mana bendera ${currentQuestion.target_name.id}?`,
+            en: `Which flag is ${currentQuestion.target_name.en}?`,
+          },
+        ],
+        profile.audio_mode,
+        profile.ui_locale
+      );
+    } else {
+      audioManager.speakQuizPrompt(
+        currentQuestion.target_name,
+        profile.audio_mode,
+        profile.ui_locale
+      );
+    }
 
     // Preload next quiz question prompt in background for instant transition
     const nextQ = session?.questions[qIndex + 1];
@@ -350,7 +376,7 @@ export function QuizEngine({
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3 md:gap-5">
             <TvFocusableButton
               defaultFocus
-              onClick={() => loadSession()}
+              onClick={() => loadSession(true)}
               className="font-display flex items-center gap-2.5 rounded-full bg-orange-500 px-6 py-3 text-lg font-bold text-white shadow-lg md:gap-3 md:px-9 md:py-4 md:text-2xl"
             >
               <ReplayStoryIcon className="h-7 w-7 md:h-9 md:w-9" />

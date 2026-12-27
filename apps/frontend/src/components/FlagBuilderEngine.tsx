@@ -479,6 +479,8 @@ export function FlagBuilderEngine({
   const [feedbackText, setFeedbackText] = useState<string | null>(null);
 
   const rewardSentRef = useRef(false);
+  const activeLoadIdRef = useRef(0);
+  const isReplayRef = useRef(false);
 
   const handleBack = useCallback(() => {
     audioManager.stopSpeech();
@@ -489,17 +491,21 @@ export function FlagBuilderEngine({
     onBack: handleBack,
   });
 
-  const startNewSession = useCallback(async () => {
+  const startNewSession = useCallback(async (isReplay = false) => {
     if (profileLoading) return;
+    const loadId = ++activeLoadIdRef.current;
+    isReplayRef.current = isReplay;
     setLoading(true);
     rewardSentRef.current = false;
     try {
       let flags: FlagDetail[] = [];
       if (continentSlug) {
         flags = await api.getFlagsByContinent(continentSlug, profile.id);
+        if (loadId !== activeLoadIdRef.current) return;
       } else {
         // Fetch Asia + Europe + Americas + Africa + Oceania passport status to prioritize explored
         const passport = await api.getPassport(profile.id).catch(() => null);
+        if (loadId !== activeLoadIdRef.current) return;
         const exploredSet = new Set(
           (passport?.stamps ?? [])
             .filter((s) => s.mastery_level >= 1)
@@ -510,6 +516,7 @@ export function FlagBuilderEngine({
         const details = await Promise.all(
           chosen.map((b) => api.getFlag(b.iso2, profile.id).catch(() => null))
         );
+        if (loadId !== activeLoadIdRef.current) return;
         const map: Record<string, FlagDetail> = {};
         for (const d of details) {
           if (d) map[d.iso2] = d;
@@ -553,13 +560,17 @@ export function FlagBuilderEngine({
       setEarnedStars(0);
       setFeedbackText(null);
     } finally {
-      setLoading(false);
+      if (loadId === activeLoadIdRef.current) setLoading(false);
     }
   }, [continentSlug, profile.age_group, profile.id, profileLoading]);
 
   useEffect(() => {
     if (profileLoading) return;
-    startNewSession().catch(() => {});
+    startNewSession(false).catch(() => {});
+    return () => {
+      activeLoadIdRef.current++;
+      audioManager.stopSpeech();
+    };
   }, [startNewSession, profileLoading]);
 
   useEffect(() => {
@@ -615,12 +626,27 @@ export function FlagBuilderEngine({
     profile.ui_locale,
   ]);
 
-  // Speak prompt automatically when entering each new flag round
+  // Speak intro + prompt seamlessly on round 1, or prompt directly on subsequent rounds
   useEffect(() => {
     if (loading || sessionWon || !currentBlueprint) return;
     const timer = window.setTimeout(() => {
-      speakCurrentPrompt();
-    }, 260);
+      audioManager.setVoiceProfile(profile.gender, profile.age_years);
+      if (roundIdx === 0 && !isReplayRef.current) {
+        audioManager.speakBilingualSequence(
+          [
+            { id: "Yuk main game Susun Bendera!", en: "Let's play Flag Builder!" },
+            {
+              id: `Ayo susun bendera ${currentName.id}!`,
+              en: `Let's build the flag of ${currentName.en}!`,
+            },
+          ],
+          profile.audio_mode,
+          profile.ui_locale
+        );
+      } else {
+        speakCurrentPrompt();
+      }
+    }, 180);
     return () => window.clearTimeout(timer);
   }, [loading, sessionWon, roundIdx, currentBlueprint?.iso2]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -780,7 +806,7 @@ export function FlagBuilderEngine({
           <div className="flex flex-wrap items-center justify-center gap-4">
             <TvFocusableButton
               defaultFocus
-              onClick={() => startNewSession()}
+              onClick={() => startNewSession(true)}
               className="font-display flex items-center gap-3 rounded-full bg-orange-500 px-8 py-3.5 text-xl font-bold text-white shadow-lg md:px-10 md:py-4 md:text-2xl"
             >
               <ReplayStoryIcon className="h-8 w-8 md:h-9 md:w-9" />
@@ -797,8 +823,8 @@ export function FlagBuilderEngine({
         </div>
       ) : currentBlueprint ? (
         <div className="flex min-h-0 flex-1 flex-col gap-3 md:gap-4">
-          {/* Round Progress Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#DBEAFE] bg-white/90 px-4 py-2 shadow-sm">
+          {/* Round Progress Strip (consistent with FlagPuzzleEngine) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#DBEAFE] bg-white/90 px-3.5 py-2 shadow-sm">
             <div className="flex items-center gap-2">
               {sessionFlags.map((bp, idx) => {
                 const done = idx < roundIdx || (idx === roundIdx && roundCompleted);
@@ -806,7 +832,7 @@ export function FlagBuilderEngine({
                 return (
                   <div
                     key={bp.iso2}
-                    className={`flex h-9 w-9 items-center justify-center rounded-full font-display text-sm font-bold transition-all md:h-10 md:w-10 md:text-base ${
+                    className={`flex h-8 w-8 items-center justify-center rounded-full font-display text-sm font-bold transition-all md:h-9 md:w-9 ${
                       done
                         ? "bg-emerald-500 text-white shadow-sm"
                         : current
